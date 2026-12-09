@@ -10,7 +10,7 @@ const STALE = 12 * 36e5; // validasi ulang license kalau > 12 jam
 let ctx, panel, lib, now = null, sleepAt = 0, sleepTimer, bar, prevBar, nextBar;
 
 const getLic = () => ctx.globalState.get('lic');
-const pro = () => lic.isPro(getLic(), Date.now());
+const pro = () => lic.entitled(getLic(), Date.now());
 const save = () => ctx.globalState.update('lib', lib);
 
 exports.activate = (c) => {
@@ -22,8 +22,8 @@ exports.activate = (c) => {
     return b;
   };
   bar = item('$(play-circle) YouPlayer', 'youplayer.open', 'Buka YouPlayer');
-  prevBar = item('$(chevron-left)', 'youplayer.prev', 'Sebelumnya (Pro)');
-  nextBar = item('$(chevron-right)', 'youplayer.next', 'Berikutnya (Pro)');
+  prevBar = item('$(chevron-left)', 'youplayer.prev', 'Sebelumnya');
+  nextBar = item('$(chevron-right)', 'youplayer.next', 'Berikutnya');
   bar.show();
   ctx.subscriptions.push(bar, prevBar, nextBar);
 
@@ -35,6 +35,7 @@ exports.activate = (c) => {
   for (const [name, fn] of Object.entries(cmds))
     ctx.subscriptions.push(vscode.commands.registerCommand('youplayer.' + name, fn));
 
+  vscode.commands.executeCommand('setContext', 'youplayer.paid', lic.configured()); // menyembunyikan command lisensi
   refreshLicense().then(push);
 };
 
@@ -65,7 +66,7 @@ function push() {
     type: 'state',
     state: {
       now, history: lib.history, favorites: lib.favorites, queue: lib.queue, index: lib.index,
-      pro: pro(), sleepAt,
+      pro: pro(), paid: lic.configured(), sleepAt,
       limits: { favorites: l(limits.favorites), history: l(limits.history), queue: l(limits.queue) },
     },
   });

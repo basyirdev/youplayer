@@ -52,7 +52,9 @@ const lic = require('./licensing');
   };
   const ORG = '123e4567-e89b-12d3-a456-426614174000';
   await assert.rejects(lic.activate('K', 'pc'), /belum dikonfigurasi/);
+  assert.equal(lic.entitled(undefined, 1e12), true); // rilis gratis: semua terbuka
   lic.CONFIG.organizationId = ORG; lic.CONFIG.checkoutUrl = 'https://buy.polar.sh/x';
+  assert.equal(lic.entitled(undefined, 1e12), false); // toko aktif: paywall berlaku
 
   reply((p) => (p === 'activate' ? [200, { id: 'act1' }] : [200, {}]));
   assert.deepEqual(await lic.activate('K', 'pc'), { instanceId: 'act1' });

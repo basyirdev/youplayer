@@ -57,4 +57,7 @@ async function deactivate(key, instanceId) {
 
 const isPro = (l, now) => !!l && l.status === 'active' && now - l.validatedAt < GRACE;
 
-module.exports = { CONFIG, GRACE, configured, activate, validate, deactivate, isPro };
+// Toko belum dikonfigurasi = rilis gratis: semua fitur terbuka, tanpa paywall.
+const entitled = (l, now) => !configured() || isPro(l, now);
+
+module.exports = { CONFIG, GRACE, configured, activate, validate, deactivate, isPro, entitled };

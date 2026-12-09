@@ -42,17 +42,17 @@ function render() {
       el('span', { className: 't', textContent: it.title, title: it.url, onclick: play }),
       btn(favIds.has(it.id) ? '★' : '☆', () => send('fav', { id: it.id }), 'ghost', 'Favorit'),
       tab === 'queue' ? btn('✕', () => send('queueRemove', { i }), 'ghost', 'Hapus')
-                      : btn(st.pro ? '＋' : '🔒', () => send('queueAdd', { id: it.id }), 'ghost', 'Tambah ke queue (Pro)'),
+                      : btn(st.pro ? '＋' : '🔒', () => send('queueAdd', { id: it.id }), 'ghost', 'Tambah ke queue'),
     ]);
   });
   if (tab === 'history' && items.length) rows.push(btn('Hapus riwayat', () => send('clearHistory'), 'link'));
   $('list').replaceChildren(...(rows.length ? rows : [el('div', { className: 'empty', textContent: 'Kosong.' })]));
 
-  $('tier').textContent = st.pro ? 'Pro ✓' : 'Free';
+  $('tier').textContent = st.paid ? (st.pro ? 'Pro ✓' : 'Free') : '';
   $('sleep').firstElementChild.textContent = st.sleepAt
     ? 'Sleep ' + new Date(st.sleepAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : 'Sleep timer' + (st.pro ? '' : ' 🔒');
-  $('acct').replaceChildren(...(st.pro
+  $('acct').replaceChildren(...(!st.paid ? [] : st.pro
     ? [btn('Lepas license', () => send('deactivate'), 'link')]
     : [btn('Upgrade ke Pro', () => send('upgrade'), 'link'), btn('Punya key?', () => send('activate'), 'link')]));
 }

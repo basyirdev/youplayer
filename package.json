@@ -1,7 +1,7 @@
 {
   "name": "youplayer",
   "displayName": "YouPlayer",
-  "description": "Putar YouTube, Spotify, Vimeo, atau URL embed lain di dalam VS Code. Free + Pro.",
+  "description": "Putar YouTube, Spotify, Vimeo, atau URL embed lain di dalam VS Code. Gratis.",
   "version": "0.1.0",
   "publisher": "local",
   "license": "SEE LICENSE IN LICENSE",
@@ -17,14 +17,21 @@
     "commands": [
       { "command": "youplayer.open", "title": "Open Player", "category": "YouPlayer" },
       { "command": "youplayer.playUrl", "title": "Play URL...", "category": "YouPlayer" },
-      { "command": "youplayer.next", "title": "Next in Queue (Pro)", "category": "YouPlayer" },
-      { "command": "youplayer.prev", "title": "Previous in Queue (Pro)", "category": "YouPlayer" },
-      { "command": "youplayer.sleep", "title": "Sleep Timer (Pro)", "category": "YouPlayer" },
-      { "command": "youplayer.exportLibrary", "title": "Export Library (Pro)", "category": "YouPlayer" },
-      { "command": "youplayer.importLibrary", "title": "Import Library (Pro)", "category": "YouPlayer" },
+      { "command": "youplayer.next", "title": "Next in Queue", "category": "YouPlayer" },
+      { "command": "youplayer.prev", "title": "Previous in Queue", "category": "YouPlayer" },
+      { "command": "youplayer.sleep", "title": "Sleep Timer", "category": "YouPlayer" },
+      { "command": "youplayer.exportLibrary", "title": "Export Library", "category": "YouPlayer" },
+      { "command": "youplayer.importLibrary", "title": "Import Library", "category": "YouPlayer" },
       { "command": "youplayer.upgrade", "title": "Upgrade to Pro", "category": "YouPlayer" },
       { "command": "youplayer.activate", "title": "Enter License Key", "category": "YouPlayer" },
       { "command": "youplayer.deactivate", "title": "Deactivate License", "category": "YouPlayer" }
-    ]
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "youplayer.upgrade", "when": "youplayer.paid" },
+        { "command": "youplayer.activate", "when": "youplayer.paid" },
+        { "command": "youplayer.deactivate", "when": "youplayer.paid" }
+      ]
+    }
   }
 }
