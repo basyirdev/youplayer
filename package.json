@@ -1,22 +1,34 @@
 {
   "name": "youplayer",
   "displayName": "YouPlayer",
-  "description": "Putar YouTube, Spotify, Vimeo, atau URL embed lain di dalam VS Code. Gratis.",
-  "version": "0.1.0",
+  "description": "Search and play YouTube, Spotify and Vimeo without leaving VS Code. Sidebar player with favorites, history, queue and sleep timer.",
+  "version": "0.2.0",
   "publisher": "MuhammadBasyir",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "icon.png",
+  "homepage": "https://github.com/basyirdev/youplayer#readme",
+  "bugs": { "url": "https://github.com/basyirdev/youplayer/issues" },
   "repository": { "type": "git", "url": "https://github.com/basyirdev/youplayer.git" },
+  "galleryBanner": { "color": "#1e1b2e", "theme": "dark" },
   "categories": ["Other"],
-  "keywords": ["youtube", "spotify", "music", "video", "player"],
+  "keywords": ["youtube", "spotify", "vimeo", "music", "video", "player", "media", "lofi", "radio", "podcast"],
   "engines": { "vscode": "^1.85.0" },
   "main": "./extension.js",
   "activationEvents": ["onStartupFinished"],
   "scripts": { "test": "node test.js" },
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "youplayer", "title": "YouPlayer", "icon": "media/activity.svg" }]
+    },
+    "views": {
+      "youplayer": [{ "type": "webview", "id": "youplayer.view", "name": "Player" }]
+    },
     "commands": [
-      { "command": "youplayer.open", "title": "Open Player", "category": "YouPlayer" },
+      { "command": "youplayer.open", "title": "Open Player", "category": "YouPlayer", "icon": "$(play-circle)" },
+      { "command": "youplayer.openInEditor", "title": "Open Player in Editor", "category": "YouPlayer" },
+      { "command": "youplayer.search", "title": "Search YouTube...", "category": "YouPlayer" },
       { "command": "youplayer.playUrl", "title": "Play URL...", "category": "YouPlayer" },
+      { "command": "youplayer.setApiKey", "title": "Set YouTube API Key", "category": "YouPlayer" },
       { "command": "youplayer.next", "title": "Next in Queue", "category": "YouPlayer" },
       { "command": "youplayer.prev", "title": "Previous in Queue", "category": "YouPlayer" },
       { "command": "youplayer.sleep", "title": "Sleep Timer", "category": "YouPlayer" },
@@ -26,6 +38,26 @@
       { "command": "youplayer.activate", "title": "Enter License Key", "category": "YouPlayer" },
       { "command": "youplayer.deactivate", "title": "Deactivate License", "category": "YouPlayer" }
     ],
+    "keybindings": [
+      { "command": "youplayer.open", "key": "ctrl+alt+y", "mac": "cmd+alt+y" },
+      { "command": "youplayer.search", "key": "ctrl+alt+s", "mac": "cmd+alt+s" },
+      { "command": "youplayer.next", "key": "ctrl+alt+.", "mac": "cmd+alt+." },
+      { "command": "youplayer.prev", "key": "ctrl+alt+,", "mac": "cmd+alt+," }
+    ],
+    "configuration": {
+      "title": "YouPlayer",
+      "properties": {
+        "youplayer.search.maxResults": {
+          "type": "integer", "default": 10, "minimum": 1, "maximum": 25,
+          "description": "Number of YouTube results per search. Each search costs 100 units of your daily YouTube API quota regardless of this value."
+        },
+        "youplayer.search.safeSearch": {
+          "type": "string", "default": "moderate", "enum": ["none", "moderate", "strict"],
+          "enumDescriptions": ["No filtering", "Filter some restricted content", "Filter restricted content as much as possible"],
+          "description": "YouTube SafeSearch level for search results."
+        }
+      }
+    },
     "menus": {
       "commandPalette": [
         { "command": "youplayer.upgrade", "when": "youplayer.paid" },

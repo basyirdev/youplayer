@@ -18,6 +18,31 @@ const lic = require('./licensing');
   assert.throws(() => media.parse('javascript:alert(1)'));
   assert.equal(e('https://youtu.be/a/b'), 'https://youtu.be/a/b'); // id tak valid -> tidak dirakit ke embed YouTube
 
+  // --- thumbnail
+  assert.equal(media.parse('https://youtu.be/abc').thumb, 'https://i.ytimg.com/vi/abc/mqdefault.jpg');
+  assert.equal(media.parse('https://www.youtube.com/playlist?list=PLx').thumb, undefined);
+  assert.equal(media.parse('https://vimeo.com/123').thumb, undefined);
+
+  // --- search (fetch dimock)
+  const S = require('./search');
+  assert.equal(S.decode('Tom &amp; Jerry&#39;s &quot;best&quot; &amp;lt;'), 'Tom & Jerry\'s "best" &lt;'); // tidak double-decode
+  let seen;
+  const yt = (ok, body) => { global.fetch = async (u) => { seen = String(u); return { ok, status: ok ? 200 : 403, json: async () => body }; }; };
+  yt(true, { items: [
+    { id: { videoId: 'abc123' }, snippet: { title: 'A &amp; B', channelTitle: 'Chan' } },
+    { id: { videoId: 'bad id/' }, snippet: { title: 'x' } }, // id tak valid dibuang
+    { id: {}, snippet: {} },
+  ] });
+  assert.deepEqual(await S.searchYouTube('lo fi', 'KEY', { max: 99 }), [{ videoId: 'abc123', title: 'A & B', by: 'Chan' }]);
+  assert.match(seen, /maxResults=25/); // dibatasi 25
+  assert.match(seen, /key=KEY/); assert.match(seen, /q=lo\+fi/); assert.match(seen, /type=video/);
+  yt(false, { error: { message: 'x', errors: [{ reason: 'quotaExceeded' }] } });
+  await assert.rejects(S.searchYouTube('q', 'K'), (e) => e.code === 'quotaExceeded' && /Kuota/.test(e.message));
+  yt(false, { error: { message: 'boom', errors: [{ reason: 'weird' }] } });
+  await assert.rejects(S.searchYouTube('q', 'K'), /Pencarian gagal: boom/);
+  global.fetch = async () => { throw new Error('offline'); };
+  await assert.rejects(S.searchYouTube('q', 'K'), /offline/);
+
   // --- library: batas Free vs Pro
   const it = (n) => ({ id: 'id' + n, url: 'https://x/' + n, title: 't' + n });
   let lib = L.empty();
@@ -61,6 +86,9 @@ const lic = require('./licensing');
   assert.equal(calls[0].body.organization_id, ORG);
   assert.equal(calls[0].body.label, 'pc');
   assert.equal(calls[0].headers.Authorization, undefined); // tanpa token rahasia di client
+
+  reply(() => [200, {}]); // 2xx tanpa id aktivasi tidak boleh dianggap berhasil
+  await assert.rejects(lic.activate('K', 'pc'), /respons server tidak valid/);
 
   lic.CONFIG.benefitId = '223e4567-e89b-12d3-a456-426614174000';
   reply((p) => (p === 'activate' ? [200, { id: 'act2' }] : p === 'validate' ? [404, {}] : [204, {}])); // key produk lain

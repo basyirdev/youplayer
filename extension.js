@@ -5,13 +5,17 @@ const path = require('path');
 const media = require('./media');
 const L = require('./library');
 const lic = require('./licensing');
+const yt = require('./search');
 
 const STALE = 12 * 36e5; // validasi ulang license kalau > 12 jam
-let ctx, panel, lib, now = null, sleepAt = 0, sleepTimer, bar, prevBar, nextBar;
+const SEARCH_HELP = 'https://github.com/basyirdev/youplayer#youtube-search-setup';
+let ctx, panel, sideView, lib, now = null, results = [], searchMsg = '', searchId = 0;
+let sleepAt = 0, sleepTimer, bar, prevBar, nextBar;
 
 const getLic = () => ctx.globalState.get('lic');
 const pro = () => lic.entitled(getLic(), Date.now());
 const save = () => ctx.globalState.update('lib', lib);
+const focusView = () => vscode.commands.executeCommand('youplayer.view.focus');
 
 exports.activate = (c) => {
   ctx = c;
@@ -27,8 +31,18 @@ exports.activate = (c) => {
   bar.show();
   ctx.subscriptions.push(bar, prevBar, nextBar);
 
+  // Sidebar (Activity Bar). retainContextWhenHidden: musik tetap jalan saat sidebar ditutup.
+  ctx.subscriptions.push(vscode.window.registerWebviewViewProvider('youplayer.view', {
+    resolveWebviewView(v) {
+      sideView = v;
+      setup(v.webview);
+      v.onDidDispose(() => { sideView = undefined; push(); });
+    },
+  }, { webviewOptions: { retainContextWhenHidden: true } }));
+
   const cmds = {
-    open, playUrl, activate, deactivate, upgrade, sleep: sleepPick,
+    open: focusView, openInEditor, playUrl, search: searchCmd, setApiKey,
+    activate, deactivate, upgrade, sleep: sleepPick,
     next: () => stepQueue(1), prev: () => stepQueue(-1),
     exportLibrary, importLibrary,
   };
@@ -41,20 +55,25 @@ exports.activate = (c) => {
 
 exports.deactivate = () => clearTimeout(sleepTimer);
 
-// ---------- panel ----------
-function open() {
-  if (panel) return panel.reveal(undefined, true);
-  panel = vscode.window.createWebviewPanel('youplayer', 'YouPlayer', vscode.ViewColumn.Beside, {
-    enableScripts: true,
-    retainContextWhenHidden: true, // musik tetap jalan saat tab tidak aktif
-    localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'media')],
-  });
-  const w = panel.webview;
-  const uri = (f) => w.asWebviewUri(vscode.Uri.joinPath(ctx.extensionUri, 'media', f));
+// ---------- tampilan: sidebar + panel editor ----------
+function setup(w) {
+  const root = vscode.Uri.joinPath(ctx.extensionUri, 'media');
+  w.options = { enableScripts: true, localResourceRoots: [root] };
+  const uri = (f) => w.asWebviewUri(vscode.Uri.joinPath(root, f));
   w.html = fs.readFileSync(path.join(ctx.extensionPath, 'media', 'panel.html'), 'utf8')
     .replaceAll('%CSP%', w.cspSource).replace('%JS%', uri('panel.js')).replace('%CSS%', uri('panel.css'));
   w.onDidReceiveMessage((m) => Object.hasOwn(handlers, m.type) && handlers[m.type](m));
-  panel.onDidDispose(() => (panel = undefined));
+}
+
+// Panel di sebelah editor (lebih lebar untuk video). Saat terbuka, player pindah ke sini.
+function openInEditor() {
+  if (panel) return panel.reveal(undefined, true);
+  panel = vscode.window.createWebviewPanel('youplayer', 'YouPlayer', vscode.ViewColumn.Beside, {
+    enableScripts: true, retainContextWhenHidden: true,
+  });
+  setup(panel.webview);
+  panel.onDidDispose(() => { panel = undefined; push(); });
+  push();
 }
 
 function push() {
@@ -62,14 +81,16 @@ function push() {
   const limits = L.lim(pro());
   bar.text = '$(play-circle) ' + (now ? now.title.slice(0, 30) : 'YouPlayer');
   for (const b of [prevBar, nextBar]) pro() ? b.show() : b.hide();
-  panel?.webview.postMessage({
-    type: 'state',
-    state: {
-      now, history: lib.history, favorites: lib.favorites, queue: lib.queue, index: lib.index,
-      pro: pro(), paid: lic.configured(), sleepAt,
-      limits: { favorites: l(limits.favorites), history: l(limits.history), queue: l(limits.queue) },
-    },
-  });
+  const base = {
+    now, results, searchMsg, searchId,
+    history: lib.history, favorites: lib.favorites, queue: lib.queue, index: lib.index,
+    pro: pro(), paid: lic.configured(), sleepAt,
+    limits: { favorites: l(limits.favorites), history: l(limits.history), queue: l(limits.queue) },
+  };
+  // hanya SATU tampilan yang memegang iframe player, supaya tidak ada suara ganda
+  const host = panel ? panel.webview : sideView?.webview;
+  for (const w of [panel?.webview, sideView?.webview])
+    w?.postMessage({ type: 'state', state: { ...base, player: w === host, inEditor: w === panel?.webview } });
 }
 
 // ---------- pemutaran ----------
@@ -79,7 +100,9 @@ async function play(raw) {
   catch (e) { return vscode.window.showErrorMessage('URL tidak valid: ' + e.message); }
   now = item;
   L.addHistory(lib, item, pro());
-  save(); open(); push();
+  save();
+  if (!panel && !sideView?.visible) focusView(); // dipanggil dari command/status bar: tampilkan dulu
+  push();
   // judul menyusul belakangan supaya pemutaran tidak menunggu jaringan
   item.title = await media.title(item);
   save(); push();
@@ -118,8 +141,51 @@ async function sleepPick() {
   if (p) setSleep(p.label === 'Off' ? 0 : p.label);
 }
 
+// ---------- pencarian YouTube ----------
+async function search(q) {
+  q = String(q || '').trim().slice(0, 200);
+  if (!q) return;
+  const key = await ctx.secrets.get('ytKey');
+  if (!key) return needKey();
+  const id = ++searchId;
+  searchMsg = 'Mencari…'; results = []; push();
+  let found = [], msg = '';
+  try {
+    const cfg = vscode.workspace.getConfiguration('youplayer');
+    found = (await yt.searchYouTube(q, key, {
+      max: cfg.get('search.maxResults'), safe: cfg.get('search.safeSearch'),
+    })).map((r) => ({ ...media.parse('https://www.youtube.com/watch?v=' + r.videoId), title: r.title, by: r.by }));
+    if (!found.length) msg = 'Tidak ada hasil.';
+  } catch (e) { msg = e.message; }
+  if (id !== searchId) return; // pencarian yang lebih baru sudah jalan
+  results = found; searchMsg = msg; push();
+}
+
+async function searchCmd() {
+  await focusView();
+  const q = await vscode.window.showInputBox({ prompt: 'Cari di YouTube', ignoreFocusOut: true });
+  if (q) search(q);
+}
+
+async function needKey() {
+  const c = await vscode.window.showInformationMessage(
+    'Pencarian YouTube butuh API key gratis dari Google (cukup sekali).', 'Masukkan key', 'Cara mendapatkan');
+  if (c === 'Masukkan key') setApiKey();
+  else if (c) vscode.env.openExternal(vscode.Uri.parse(SEARCH_HELP));
+}
+
+async function setApiKey() {
+  const key = (await vscode.window.showInputBox({
+    prompt: 'YouTube Data API v3 key', password: true, ignoreFocusOut: true,
+    validateInput: (v) => (v.trim().length < 20 ? 'Key terlalu pendek' : undefined),
+  }))?.trim();
+  if (!key) return;
+  await ctx.secrets.store('ytKey', key); // SecretStorage (terenkripsi OS), bukan settings.json
+  vscode.window.showInformationMessage('API key disimpan. Silakan cari lagi.');
+}
+
 // ---------- pesan dari webview ----------
-const find = (id) => [now, ...lib.history, ...lib.favorites, ...lib.queue].find((x) => x && x.id === id);
+const find = (id) => [now, ...results, ...lib.history, ...lib.favorites, ...lib.queue].find((x) => x && x.id === id);
 
 // jalankan perubahan library; LimitError -> tawarkan upgrade
 function change(fn) {
@@ -133,6 +199,8 @@ function change(fn) {
 const handlers = {
   ready: push,
   play: (m) => play(m.url),
+  search: (m) => search(m.q),
+  openEditor: openInEditor,
   fav: (m) => change(() => { const it = find(m.id); it && L.toggleFav(lib, it, pro()); }),
   queueAdd: (m) => change(() => { const it = find(m.id); it && L.enqueue(lib, it, pro()); }),
   queueRemove: (m) => change(() => L.dequeue(lib, m.i)),
@@ -146,7 +214,7 @@ const handlers = {
   upgrade,
 };
 
-// ---------- lisensi ----------
+// ---------- lisensi (nonaktif selama toko belum dikonfigurasi) ----------
 async function refreshLicense(force) {
   const l = getLic();
   if (!l || (!force && Date.now() - l.validatedAt < STALE)) return;
@@ -186,7 +254,7 @@ async function deactivate() {
 
 function upgrade() {
   if (!lic.configured())
-    return vscode.window.showInformationMessage('Toko belum dikonfigurasi: isi CONFIG di licensing.js (lihat README).');
+    return vscode.window.showInformationMessage('Toko belum dikonfigurasi: isi CONFIG di licensing.js (lihat DEVELOPING.md).');
   vscode.env.openExternal(vscode.Uri.parse(lic.CONFIG.checkoutUrl));
 }
 
@@ -196,7 +264,7 @@ async function needPro(what) {
   else if (c) activate();
 }
 
-// ---------- export / import (Pro) ----------
+// ---------- export / import ----------
 async function exportLibrary() {
   if (!pro()) return needPro('Export library');
   const f = await vscode.window.showSaveDialog({ filters: { JSON: ['json'] }, defaultUri: vscode.Uri.file('youplayer-library.json') });

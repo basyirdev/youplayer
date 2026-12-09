@@ -1,19 +1,21 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; style-src %CSP%; script-src %CSP%">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; img-src https://i.ytimg.com; style-src %CSP%; script-src %CSP%">
 <link rel="stylesheet" href="%CSS%">
 </head><body>
 <form id="f">
-  <input id="u" placeholder="Tempel link YouTube / Spotify / Vimeo / URL embed" autofocus>
-  <button>Play</button>
+  <input id="u" placeholder="Cari di YouTube atau tempel link" aria-label="Cari atau tempel link" autofocus>
+  <button>Cari</button>
 </form>
+<div id="status" role="status"></div>
+<iframe id="p" title="Player" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <div id="now"></div>
-<iframe id="p" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-<div id="tabs"></div>
+<div id="tabs" role="tablist"></div>
 <div id="list"></div>
 <footer>
   <span id="tier"></span>
-  <select id="sleep">
+  <button id="edit" class="link" title="Buka player di sebelah editor">Buka di editor</button>
+  <select id="sleep" aria-label="Sleep timer">
     <option value="">Sleep timer</option><option value="0">Off</option>
     <option value="15">15 menit</option><option value="30">30 menit</option>
     <option value="60">60 menit</option><option value="120">120 menit</option>

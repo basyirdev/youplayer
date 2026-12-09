@@ -1,21 +1,29 @@
-html, body { height: 100%; margin: 0; }
-body { display: flex; flex-direction: column; font-family: var(--vscode-font-family); color: var(--vscode-foreground); }
+html, body { height: 100%; margin: 0; padding: 0; } /* VS Code menambah padding 0 20px secara default */
+body { display: flex; flex-direction: column; font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); }
 form { display: flex; gap: 6px; padding: 8px; }
-input, select { color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, #555); padding: 5px; }
+input, select { color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, #555); padding: 5px; min-width: 0; font: inherit; }
 input { flex: 1; }
-button { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 0; padding: 5px 12px; cursor: pointer; }
+input:focus, select:focus, button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+button { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 0; padding: 5px 12px; cursor: pointer; font: inherit; }
+button:hover { background: var(--vscode-button-hoverBackground); }
 button.ghost { background: none; color: var(--vscode-foreground); padding: 2px 6px; }
+button.ghost:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.25)); }
 button.link { background: none; color: var(--vscode-textLink-foreground); padding: 0 4px; text-decoration: underline; }
-#now { padding: 0 8px 6px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-iframe { flex: 3 1 0; min-height: 120px; border: 0; width: 100%; background: #000; }
-#tabs { display: flex; gap: 4px; padding: 6px 8px 0; }
-#tabs button { background: none; color: var(--vscode-foreground); opacity: .6; border-bottom: 2px solid transparent; }
+#status { padding: 0 8px 6px; opacity: .8; font-size: 12px; }
+#status:empty { display: none; }
+iframe { flex: none; width: 100%; aspect-ratio: 16 / 9; max-height: 55vh; border: 0; background: #000; }
+#now { padding: 6px 8px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tabs { display: flex; gap: 2px; padding: 2px 8px 0; flex-wrap: wrap; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+#tabs button { background: none; color: var(--vscode-foreground); opacity: .65; border-bottom: 2px solid transparent; padding: 5px 8px; }
 #tabs button.on { opacity: 1; border-color: var(--vscode-focusBorder); }
-#list { flex: 2 1 0; overflow: auto; padding: 4px 8px; min-height: 60px; }
-.row { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
-.row .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.row .t:hover { text-decoration: underline; }
+#list { flex: 1 1 0; overflow: auto; padding: 4px 8px; min-height: 80px; }
+.row { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+.row img { width: 64px; height: 36px; object-fit: cover; border-radius: 3px; flex: none; background: #333; }
+.row .t { flex: 1; min-width: 0; cursor: pointer; }
+.row .t div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .t:hover div:first-child { text-decoration: underline; }
+.row .t small { display: block; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row.cur .t { font-weight: bold; }
 .empty { opacity: .6; padding: 8px 0; }
-footer { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--vscode-panel-border, #444); font-size: 12px; }
+footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--vscode-panel-border, #444); font-size: 12px; }
 footer span:first-child { flex: 1; }

@@ -1,20 +1,22 @@
 // Ubah URL apa pun jadi URL embed. Murni (tanpa vscode) supaya bisa dites.
 const ID = /^[\w-]+$/;
+const ytThumb = (id) => 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
 
 function parse(raw) {
   const u = new URL(String(raw).trim());
   if (u.protocol !== 'https:') throw new Error('Harus https');
   const h = u.hostname.replace(/^(www|m)\./, '');
-  let embed = u.href, kind = 'web';
+  let embed = u.href, kind = 'web', thumb;
 
   if (h === 'youtu.be' && ID.test(u.pathname.slice(1))) {
-    kind = 'youtube'; embed = 'https://www.youtube.com/embed/' + u.pathname.slice(1);
+    kind = 'youtube'; thumb = ytThumb(u.pathname.slice(1));
+    embed = 'https://www.youtube.com/embed/' + u.pathname.slice(1);
   } else if (h.endsWith('youtube.com')) {
     const v = u.searchParams.get('v'), list = u.searchParams.get('list');
     const m = u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/);
     const id = v || (m && m[1]);
     if (id && ID.test(id)) {
-      kind = 'youtube';
+      kind = 'youtube'; thumb = ytThumb(id);
       embed = 'https://www.youtube.com/embed/' + id + (list && ID.test(list) ? '?list=' + list : '');
     } else if (list && ID.test(list)) {
       kind = 'youtube'; embed = 'https://www.youtube.com/embed/videoseries?list=' + list;
@@ -26,7 +28,7 @@ function parse(raw) {
     const m = u.pathname.match(/^\/(\d+)/);
     if (m) { kind = 'vimeo'; embed = 'https://player.vimeo.com/video/' + m[1]; }
   }
-  return { id: embed, kind, url: u.href, embed, title: u.hostname };
+  return { id: embed, kind, url: u.href, embed, title: u.hostname, ...(thumb && { thumb }) };
 }
 
 const OEMBED = {

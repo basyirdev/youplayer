@@ -1,3 +1,7 @@
 .vscode/**
+.gitignore
 test.js
+DEVELOPING.md
+images/**
 **/*.map
+*.vsix

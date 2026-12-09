@@ -29,6 +29,7 @@ async function activate(key, label) {
   if (a.status === 404) throw new Error('License key tidak ditemukan');
   if (!a.ok) throw new Error(why(a.data, `Aktivasi gagal (${a.status})`));
   const instanceId = a.data.id;
+  if (!instanceId) throw new Error('Aktivasi gagal: respons server tidak valid');
   if (CONFIG.benefitId) {
     const v = await call('validate', { key, activation_id: instanceId, benefit_id: CONFIG.benefitId });
     if (!v.ok) {
