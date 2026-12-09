@@ -39,27 +39,55 @@ const lic = require('./licensing');
   L.dequeue(lib, 0); // hapus sebelum posisi: index ikut turun
   assert.equal(lib.queue[lib.index].id, 'id2');
 
-  // --- license (fetch dimock)
+  // --- license (Polar; fetch dimock)
   const calls = [];
-  const reply = (fn) => { global.fetch = async (url, o) => { calls.push(url.split('/').pop()); return { json: async () => fn(url) }; }; };
+  // handler(path) -> [httpStatus, body]
+  const reply = (fn) => {
+    global.fetch = async (url, o) => {
+      const path = url.split('/').pop();
+      calls.push({ path, body: JSON.parse(o.body), headers: o.headers });
+      const [status, data] = fn(path);
+      return { status, json: async () => data };
+    };
+  };
+  const ORG = '123e4567-e89b-12d3-a456-426614174000';
   await assert.rejects(lic.activate('K', 'pc'), /belum dikonfigurasi/);
-  lic.CONFIG.productId = 42; lic.CONFIG.checkoutUrl = 'https://s.lemonsqueezy.com/buy/z';
-  reply(() => ({ activated: true, instance: { id: 'inst1' }, meta: { product_id: 42 } }));
-  assert.deepEqual(await lic.activate('K', 'pc'), { instanceId: 'inst1' });
-  reply(() => ({ activated: true, instance: { id: 'i2' }, meta: { product_id: 7 } })); // key produk lain
+  lic.CONFIG.organizationId = ORG; lic.CONFIG.checkoutUrl = 'https://buy.polar.sh/x';
+
+  reply((p) => (p === 'activate' ? [200, { id: 'act1' }] : [200, {}]));
+  assert.deepEqual(await lic.activate('K', 'pc'), { instanceId: 'act1' });
+  assert.equal(calls[0].body.organization_id, ORG);
+  assert.equal(calls[0].body.label, 'pc');
+  assert.equal(calls[0].headers.Authorization, undefined); // tanpa token rahasia di client
+
+  lic.CONFIG.benefitId = '223e4567-e89b-12d3-a456-426614174000';
+  reply((p) => (p === 'activate' ? [200, { id: 'act2' }] : p === 'validate' ? [404, {}] : [204, {}])); // key produk lain
   calls.length = 0;
   await assert.rejects(lic.activate('K', 'pc'), /bukan untuk YouPlayer/);
-  assert.deepEqual(calls, ['activate', 'deactivate']); // slot dilepas lagi
-  reply(() => ({ activated: false, error: 'limit tercapai' }));
-  await assert.rejects(lic.activate('K', 'pc'), /limit tercapai/);
-  reply(() => ({ valid: true, meta: { product_id: 42 } }));
-  assert.equal((await lic.validate('K', 'i')).status, 'active');
-  reply(() => ({ valid: false, license_key: { status: 'expired' }, meta: { product_id: 42 } }));
-  assert.equal((await lic.validate('K', 'i')).status, 'invalid');
-  reply(() => ({ valid: true, meta: { product_id: 7 } }));
-  assert.equal((await lic.validate('K', 'i')).status, 'invalid');
+  assert.deepEqual(calls.map((c) => c.path), ['activate', 'validate', 'deactivate']); // slot dilepas lagi
+  assert.equal(calls[1].body.benefit_id, lic.CONFIG.benefitId);
+  lic.CONFIG.benefitId = '';
+
+  reply(() => [403, { error: 'NotPermitted', detail: 'License key activation limit already reached' }]);
+  await assert.rejects(lic.activate('K', 'pc'), /limit already reached/);
+  reply(() => [404, { error: 'ResourceNotFound', detail: 'x' }]);
+  await assert.rejects(lic.activate('K', 'pc'), /tidak ditemukan/);
+
+  reply(() => [200, { status: 'granted' }]);
+  assert.equal((await lic.validate('K', 'act')).status, 'active');
+  assert.equal(calls.at(-1).body.activation_id, 'act');
+  reply(() => [404, { error: 'ResourceNotFound' }]); // revoked/expired/tak dikenal
+  assert.equal((await lic.validate('K', 'act')).status, 'invalid');
+  reply(() => [500, {}]);
+  await assert.rejects(lic.validate('K', 'act')); // gangguan server -> throw, bukan "invalid"
+  reply(() => [429, {}]);
+  await assert.rejects(lic.validate('K', 'act'));
   global.fetch = async () => { throw new Error('offline'); };
-  await assert.rejects(lic.validate('K', 'i')); // offline -> throw, bukan "invalid"
+  await assert.rejects(lic.validate('K', 'act')); // offline -> throw
+
+  reply(() => [204, {}]); await lic.deactivate('K', 'act');
+  reply(() => [404, {}]); await lic.deactivate('K', 'act'); // sudah lepas = sukses
+  reply(() => [500, {}]); await assert.rejects(lic.deactivate('K', 'act'));
 
   const t = 1e12;
   assert.equal(lic.isPro({ status: 'active', validatedAt: t }, t + 864e5), true);
