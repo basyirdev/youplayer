@@ -1,0 +1,21 @@
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font-family: var(--vscode-font-family); color: var(--vscode-foreground); }
+form { display: flex; gap: 6px; padding: 8px; }
+input, select { color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, #555); padding: 5px; }
+input { flex: 1; }
+button { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 0; padding: 5px 12px; cursor: pointer; }
+button.ghost { background: none; color: var(--vscode-foreground); padding: 2px 6px; }
+button.link { background: none; color: var(--vscode-textLink-foreground); padding: 0 4px; text-decoration: underline; }
+#now { padding: 0 8px 6px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+iframe { flex: 3 1 0; min-height: 120px; border: 0; width: 100%; background: #000; }
+#tabs { display: flex; gap: 4px; padding: 6px 8px 0; }
+#tabs button { background: none; color: var(--vscode-foreground); opacity: .6; border-bottom: 2px solid transparent; }
+#tabs button.on { opacity: 1; border-color: var(--vscode-focusBorder); }
+#list { flex: 2 1 0; overflow: auto; padding: 4px 8px; min-height: 60px; }
+.row { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+.row .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.row .t:hover { text-decoration: underline; }
+.row.cur .t { font-weight: bold; }
+.empty { opacity: .6; padding: 8px 0; }
+footer { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--vscode-panel-border, #444); font-size: 12px; }
+footer span:first-child { flex: 1; }

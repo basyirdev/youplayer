@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; style-src %CSP%; script-src %CSP%">
+<link rel="stylesheet" href="%CSS%">
+</head><body>
+<form id="f">
+  <input id="u" placeholder="Tempel link YouTube / Spotify / Vimeo / URL embed" autofocus>
+  <button>Play</button>
+</form>
+<div id="now"></div>
+<iframe id="p" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<div id="tabs"></div>
+<div id="list"></div>
+<footer>
+  <span id="tier"></span>
+  <select id="sleep">
+    <option value="">Sleep timer</option><option value="0">Off</option>
+    <option value="15">15 menit</option><option value="30">30 menit</option>
+    <option value="60">60 menit</option><option value="120">120 menit</option>
+  </select>
+  <span id="acct"></span>
+</footer>
+<script src="%JS%"></script>
+</body></html>
