@@ -3,7 +3,7 @@
   "displayName": "YouPlayer",
   "description": "Putar YouTube, Spotify, Vimeo, atau URL embed lain di dalam VS Code. Gratis.",
   "version": "0.1.0",
-  "publisher": "local",
+  "publisher": "MuhammadBasyir",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "icon.png",
   "repository": { "type": "git", "url": "https://github.com/basyirdev/youplayer.git" },
