@@ -18,6 +18,18 @@ const lic = require('./licensing');
   assert.throws(() => media.parse('javascript:alert(1)'));
   assert.equal(e('https://youtu.be/a/b'), 'https://youtu.be/a/b'); // id tak valid -> tidak dirakit ke embed YouTube
 
+  // --- player lokal: hanya membungkus embed YouTube
+  const server = await require('./player').start();
+  const get = (u) => fetch('http://127.0.0.1:' + server.address().port + '/?u=' + encodeURIComponent(u));
+  const ok = await get('https://www.youtube.com/embed/abc?list=PL1&x="><script>');
+  const html = await ok.text();
+  assert.equal(ok.status, 200);
+  assert.match(html, /<iframe src="https:\/\/www\.youtube\.com\/embed\/abc\?list=PL1&amp;x=%22%3E%3Cscript%3E"/);
+  for (const bad of ['https://evil.test/', 'https://www.youtube.com/embed/../watch', 'javascript:alert(1)', ''])
+    assert.equal((await get(bad)).status, 404);
+  server.closeAllConnections();
+  server.close();
+
   // --- thumbnail
   assert.equal(media.parse('https://youtu.be/abc').thumb, 'https://i.ytimg.com/vi/abc/mqdefault.jpg');
   assert.equal(media.parse('https://www.youtube.com/playlist?list=PLx').thumb, undefined);

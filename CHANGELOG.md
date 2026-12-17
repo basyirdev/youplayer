@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+### Fixed
+- YouTube videos failed to play with "Error 153 – Video player configuration error". The YouTube embed is now served from a small local page (127.0.0.1) so YouTube receives the referrer it requires.
+
 ## 0.2.0
 ### Added
 - **Sidebar player** with its own Activity Bar icon; the player can still be opened next to the editor ("Open in editor").

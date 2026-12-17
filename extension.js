@@ -6,11 +6,12 @@ const media = require('./media');
 const L = require('./library');
 const lic = require('./licensing');
 const yt = require('./search');
+const player = require('./player');
 
 const STALE = 12 * 36e5; // validasi ulang license kalau > 12 jam
 const SEARCH_HELP = 'https://github.com/basyirdev/youplayer#youtube-search-setup';
 let ctx, panel, sideView, lib, now = null, results = [], searchMsg = '', searchId = 0;
-let sleepAt = 0, sleepTimer, bar, prevBar, nextBar;
+let sleepAt = 0, sleepTimer, bar, prevBar, nextBar, playerBase;
 
 const getLic = () => ctx.globalState.get('lic');
 const pro = () => lic.entitled(getLic(), Date.now());
@@ -51,7 +52,17 @@ exports.activate = (c) => {
 
   vscode.commands.executeCommand('setContext', 'youplayer.paid', lic.configured()); // menyembunyikan command lisensi
   refreshLicense().then(push);
+  startPlayer().catch((e) => vscode.window.showErrorMessage('Player YouTube gagal dimulai: ' + e.message));
 };
+
+async function startPlayer() {
+  const server = await player.start();
+  ctx.subscriptions.push({ dispose: () => server.close() });
+  // asExternalUri: di Remote/Codespaces port-nya diteruskan ke mesin pengguna
+  const local = vscode.Uri.parse('http://127.0.0.1:' + server.address().port + '/');
+  playerBase = (await vscode.env.asExternalUri(local)).toString();
+  push();
+}
 
 exports.deactivate = () => clearTimeout(sleepTimer);
 
@@ -81,8 +92,12 @@ function push() {
   const limits = L.lim(pro());
   bar.text = '$(play-circle) ' + (now ? now.title.slice(0, 30) : 'YouPlayer');
   for (const b of [prevBar, nextBar]) pro() ? b.show() : b.hide();
+  // embed YouTube lewat server lokal; null selama server belum siap
+  const view = now?.kind === 'youtube'
+    ? { ...now, embed: playerBase ? playerBase + '?u=' + encodeURIComponent(now.embed) : null }
+    : now;
   const base = {
-    now, results, searchMsg, searchId,
+    now: view, results, searchMsg, searchId,
     history: lib.history, favorites: lib.favorites, queue: lib.queue, index: lib.index,
     pro: pro(), paid: lic.configured(), sleepAt,
     limits: { favorites: l(limits.favorites), history: l(limits.history), queue: l(limits.queue) },

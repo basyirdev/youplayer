@@ -2,7 +2,7 @@
   "name": "youplayer",
   "displayName": "YouPlayer",
   "description": "Search and play YouTube, Spotify and Vimeo without leaving VS Code. Sidebar player with favorites, history, queue and sleep timer.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "MuhammadBasyir",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "icon.png",
