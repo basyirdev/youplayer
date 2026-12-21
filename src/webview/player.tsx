@@ -25,7 +25,10 @@ function NoCodec() {
   return (
     <div class="player nocodec" role="alert">
       <p>{t('This VS Code build has no Opus/AAC audio decoder, which this video needs, so it cannot play here.')}</p>
-      <button type="button" onClick={() => send({ type: 'openExternal' })}>{t('Open in browser')}</button>
+      <div class="btns">
+        <button type="button" onClick={() => send({ type: 'openMpv' })}>{t('Play in mpv')}</button>
+        <button type="button" class="alt" onClick={() => send({ type: 'openExternal' })}>{t('Open in browser')}</button>
+      </div>
       <p><small>{t('Local files, radio, podcasts and Spotify still work.')}</small></p>
     </div>
   );

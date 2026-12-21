@@ -22,5 +22,6 @@
   "cmd.importLibrary": "Import Library",
   "cfg.maxResults": "Number of results per search (1–25). For YouTube, each search costs 100 units of your daily API quota regardless of this value.",
   "cfg.safeSearch": "YouTube SafeSearch level for search results.",
+  "cfg.mpvPath": "Path to the `mpv` executable used by **Play in mpv**. Leave empty to use `mpv` from your PATH.",
   "cfg.spotifyClientId": "Client ID of **your own** Spotify app, used to connect your account for remote control and catalog search. See [Spotify setup](https://github.com/basyirdev/youplayer#spotify-setup)."
 }

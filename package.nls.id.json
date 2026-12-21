@@ -22,5 +22,6 @@
   "cmd.importLibrary": "Impor Library",
   "cfg.maxResults": "Jumlah hasil per pencarian (1–25). Untuk YouTube, tiap pencarian memakai 100 unit kuota API harian berapa pun nilainya.",
   "cfg.safeSearch": "Tingkat SafeSearch YouTube untuk hasil pencarian.",
+  "cfg.mpvPath": "Path ke program `mpv` untuk **Putar di mpv**. Kosongkan untuk memakai `mpv` dari PATH.",
   "cfg.spotifyClientId": "Client ID app Spotify **milik Anda sendiri**, dipakai untuk menghubungkan akun (remote control dan pencarian katalog). Lihat [pengaturan Spotify](https://github.com/basyirdev/youplayer#spotify-setup)."
 }

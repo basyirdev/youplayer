@@ -88,6 +88,7 @@ function Now({ s }: { s: ViewState }) {
           <Btn label={fav ? '★' : '☆'} title="Favorite" on={() => send({ type: 'fav', id: n.id })} cls={fav ? 'on' : ''} />
           <Btn label="⊕" title="Add to playlist…" on={() => send({ type: 'addToPlaylist', id: n.id })} />
           {s.player && !s.inEditor && <Btn label="⧉" title="Open in editor (bigger)" on={() => send({ type: 'openEditor' })} />}
+          <Btn label="▷" title="Play in mpv" on={() => send({ type: 'openMpv' })} />
           <Btn label="↗" title={n.url.startsWith('file:') ? 'Open in system player' : 'Open in browser'} on={() => send({ type: 'openExternal' })} />
           <Btn label="⏹" title="Stop" on={() => send({ type: 'stop' })} />
         </>}

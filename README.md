@@ -73,6 +73,16 @@ Notes:
 - YouPlayer has no client secret. It uses the PKCE sign-in flow, and your tokens are kept in VS Code's Secret Storage.
 - Something must be playing, or recently have played, on one of your Spotify devices (desktop, phone, web player) for remote control to work.
 
+## External player (mpv)
+
+Some VS Code builds cannot decode the audio YouTube, Vimeo and Dailymotion use (Opus/AAC). The player then shows a notice instead of a black box. Click **Play in mpv** (or **▷** under the title) to play the same item in a separate [mpv](https://mpv.io/) window, which has every codec.
+
+1. Install mpv, for example `winget install mpv` on Windows, `brew install mpv` on macOS, or your package manager on Linux.
+2. For **YouTube**, also install [yt-dlp](https://github.com/yt-dlp/yt-dlp), which mpv uses to find the stream.
+3. Make sure `mpv` is on your `PATH`, or set `youplayer.external.mpvPath`.
+
+mpv is a separate program that you install and run yourself. YouPlayer only starts it with the link. The same button is offered when a local file or stream fails inside VS Code (for example HEVC video).
+
 ## Commands
 
 Open the Command Palette (`Ctrl+Shift+P`) and type **YouPlayer**.
@@ -109,11 +119,12 @@ To change any shortcut, open **Keyboard Shortcuts** (`Ctrl+K Ctrl+S`) and search
 | `youplayer.search.maxResults` | `15` | Results per search (1–25). Does not change the YouTube quota cost. |
 | `youplayer.search.safeSearch` | `moderate` | YouTube SafeSearch: `none`, `moderate` or `strict`. |
 | `youplayer.spotify.clientId` | | Client ID of your own Spotify app ([setup](#spotify-setup)). |
+| `youplayer.external.mpvPath` | | Path to `mpv` for [Play in mpv](#external-player-mpv). Empty = use `mpv` from PATH. |
 
 ## Known limitations
 
 - **Netflix, Disney+, Prime Video and other DRM services cannot work.** VS Code has no DRM (Widevine) support. For the same reason, Spotify cannot play full tracks *inside* VS Code; YouPlayer controls your Spotify app instead.
-- **Video codecs**: VS Code plays common formats such as H.264 and VP9 video with AAC, MP3, Opus or FLAC audio. Files using **HEVC (H.265), AC3 or DTS**, which are common in `.mkv`, won't play. YouPlayer then offers to open them in your system player. Some VS Code builds (such as VSCodium or Linux distribution packages) support fewer codecs.
+- **Video codecs**: VS Code plays common formats such as H.264 and VP9 video with AAC, MP3, Opus or FLAC audio. Files using **HEVC (H.265), AC3 or DTS**, which are common in `.mkv`, won't play. YouPlayer then offers to [play them in mpv](#external-player-mpv) or open them in your system player. Some VS Code builds (such as VSCodium or Linux distribution packages) support fewer codecs.
 - **Only `https://` streams** play. Plain `http://` radio stations and podcast files are tried over https, and fail if the server doesn't support it.
 - **Twitch** blocks being embedded in VS Code.
 - Some YouTube videos **disallow embedding**. YouPlayer then offers to open them in your browser.

@@ -83,6 +83,10 @@
           "type": "string", "default": "moderate", "enum": ["none", "moderate", "strict"],
           "description": "%cfg.safeSearch%"
         },
+        "youplayer.external.mpvPath": {
+          "type": "string", "default": "",
+          "markdownDescription": "%cfg.mpvPath%"
+        },
         "youplayer.spotify.clientId": {
           "type": "string", "default": "",
           "markdownDescription": "%cfg.spotifyClientId%"

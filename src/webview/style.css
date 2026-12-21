@@ -74,3 +74,6 @@ nav .n { margin-left: 4px; font-size: 10px; padding: 0 5px; border-radius: 8px; 
 .card .transport { width: 100%; }
 
 footer { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-top: 1px solid var(--vscode-panel-border, #444); font-size: 12px; }
+
+.btns { display: flex; gap: 6px; flex-wrap: wrap; }
+button.alt { background: var(--vscode-button-secondaryBackground, #3a3d41); color: var(--vscode-button-secondaryForeground, #fff); }

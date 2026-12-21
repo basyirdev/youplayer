@@ -89,6 +89,13 @@ export function revive(x: any): MediaItem | null {
   } catch { return null; }
 }
 
+/** Argumen mpv untuk item. URL selalu dari parse/fileItem/streamItem (https atau file:), `--` mencegah dibaca sebagai opsi. */
+export function mpvArgs(item: MediaItem, fsPath?: string): string[] {
+  const target = item.url.startsWith('file:') ? fsPath : item.url;
+  if (!target) throw new Error('no target');
+  return ['--force-window=yes', '--title=' + item.title.replace(/[\r\n]/g, ' '), '--', target];
+}
+
 const OEMBED: Partial<Record<Kind, string>> = {
   youtube: 'https://www.youtube.com/oembed?format=json&url=',
   spotify: 'https://open.spotify.com/oembed?url=',

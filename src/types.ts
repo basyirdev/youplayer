@@ -97,7 +97,7 @@ export type ToHost =
   | { type: 'sleep'; min: number }
   | { type: 'spotify'; action: 'toggle' | 'next' | 'prev' | 'device' | 'connect' | 'disconnect' | 'setup'; v?: string }
   | { type: 'queueClear' | 'next' | 'prev' | 'ended' | 'shuffle' | 'repeat' | 'clearHistory' | 'openEditor'
-      | 'openExternal' | 'openFile' | 'openFolder' | 'loadSubs' | 'plCreate' | 'subscribe' | 'closeFeed' | 'setApiKey' | 'stop' };
+      | 'openExternal' | 'openMpv' | 'openFile' | 'openFolder' | 'loadSubs' | 'plCreate' | 'subscribe' | 'closeFeed' | 'setApiKey' | 'stop' };
 
 export type ToView =
   | { type: 'state'; state: ViewState }

@@ -79,3 +79,12 @@ test('playerUrl', () => {
   assert.equal(playerUrl(e('https://vimeo.com/76979871')!, 30), 'https://player.vimeo.com/video/76979871?autoplay=1#t=30s');
   assert.equal(playerUrl(e('https://open.spotify.com/track/4uLU')!), 'https://open.spotify.com/embed/track/4uLU');
 });
+
+test('mpvArgs', async () => {
+  const { mpvArgs, fileItem } = await import('./media.ts');
+  assert.deepEqual(mpvArgs(parse('https://youtu.be/abc')), ['--force-window=yes', '--title=youtu.be', '--', 'https://youtu.be/abc']);
+  const f = fileItem('file:///c%3A/Movies/a.mkv');
+  assert.equal(mpvArgs(f, 'c:\\Movies\\a.mkv').at(-1), 'c:\\Movies\\a.mkv');
+  assert.throws(() => mpvArgs(f)); // file tanpa path lokal
+  assert.ok(!mpvArgs({ ...parse('https://youtu.be/abc'), title: 'a\nb' })[1].includes('\n'));
+});

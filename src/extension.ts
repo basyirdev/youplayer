@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as L from './library.ts';
-import { enrich, fileItem, isNative, kindOf, parse, playerUrl } from './media.ts';
+import { spawn } from 'node:child_process';
+import { enrich, fileItem, isNative, kindOf, mpvArgs, parse, playerUrl } from './media.ts';
 import { toVtt } from './subtitles.ts';
 import { searchYouTube } from './sources/youtube.ts';
 import { searchArchive } from './sources/archive.ts';
@@ -11,6 +12,7 @@ import type { Lib, MediaItem, NowPlaying, Source, SpotifyState, ToHost, ToView, 
 
 const t = vscode.l10n.t;
 const YT_HELP = 'https://github.com/basyirdev/youplayer#youtube-search-setup';
+const MPV_HELP = 'https://github.com/basyirdev/youplayer#external-player-mpv';
 const SPOTIFY_HELP = 'https://github.com/basyirdev/youplayer#spotify-setup';
 const SOURCES: Source[] = ['youtube', 'spotify', 'archive', 'radio', 'podcast'];
 const MAX_ROOTS = 30;
@@ -543,6 +545,7 @@ function onMessage(m: ToHost) {
     case 'sleep': return setSleep(m.min);
     case 'clearHistory': return change(() => (lib.history = []));
     case 'openEditor': return openInEditor();
+    case 'openMpv': return openMpv();
     case 'openExternal': return now && vscode.env.openExternal(vscode.Uri.parse(now.url));
     case 'openFile': return openFile();
     case 'openFolder': return openFolder();
@@ -571,10 +574,31 @@ async function mediaError(msg: string) {
   if (!now) return;
   const local = now.src?.startsWith('file:');
   const open = local ? t('Open in system player') : t('Open in browser');
+  const mpv = t('Play in mpv');
   const text = local
     ? t('This file cannot be played inside VS Code (unsupported codec, e.g. HEVC/AC3/DTS).')
     : t('This stream cannot be played inside VS Code ({0}).', msg);
-  if (await vscode.window.showErrorMessage(text, open) === open) vscode.env.openExternal(vscode.Uri.parse(now.url));
+  const c = await vscode.window.showErrorMessage(text, mpv, open);
+  if (c === open) vscode.env.openExternal(vscode.Uri.parse(now!.url));
+  else if (c === mpv) openMpv();
+}
+
+/** Putar item sekarang di jendela mpv (pemutar luar, codec lengkap). YouTube butuh yt-dlp terpasang di samping mpv. */
+function openMpv() {
+  const it = now;
+  if (!it) return;
+  const bin = vscode.workspace.getConfiguration('youplayer').get<string>('external.mpvPath', '').trim() || 'mpv';
+  let args: string[];
+  try { args = mpvArgs(it, it.url.startsWith('file:') ? vscode.Uri.parse(it.url).fsPath : undefined); }
+  catch { return; }
+  const p = spawn(bin, args, { detached: true, stdio: 'ignore', windowsHide: false });
+  p.on('error', async () => {
+    const how = t('How to install mpv');
+    if (await vscode.window.showErrorMessage(t('Could not start mpv. Install mpv (and yt-dlp for YouTube) and make sure it is on your PATH, or set youplayer.external.mpvPath.'), how) === how)
+      vscode.env.openExternal(vscode.Uri.parse(MPV_HELP));
+  });
+  p.unref();
+  stop(); // jangan ada dua pemutar sekaligus
 }
 
 // ---------- export / import ----------
