@@ -2,12 +2,14 @@
 <!-- YouPlayer: membungkus embed YouTube supaya YouTube menerima header Referer (webview VS Code tidak mengirimnya -> Error 153).
      ID video ada di #fragment, jadi tidak pernah dikirim ke server. Ubah skripnya = hitung ulang hash di CSP (test.js memeriksanya). -->
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; style-src 'unsafe-inline'; script-src 'sha256-GGU1S2upOeabyP0u/1R0dBtjUhYAsczObny1hdl0LNs='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; style-src 'unsafe-inline'; script-src 'sha256-1tc0csIk1tRNtUVfzrIE7Oou/bd5MC82fxzucOpAVpA='">
 <title>YouPlayer</title>
-<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden;background:#000}</style>
+<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden}html,body{background:#400}</style>
 <body><script>
 const send = (yp, v) => parent.postMessage({ yp, v }, '*');
 document.addEventListener('securitypolicyviolation', (e) => send('csp', e.violatedDirective + ' ' + e.blockedURI));
+let yt;
+const cmd = (func, args = []) => yt && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), 'https://www.youtube.com');
 const show = () => {
   document.querySelector('iframe')?.remove();
   const h = /^#([\w-]+(\?list=[\w-]+)?)$/.exec(location.hash);
@@ -22,14 +24,27 @@ const show = () => {
     f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', 'https://www.youtube.com');
   };
   f.src = 'https://www.youtube.com/embed/' + h[1] + (h[1].includes('?') ? '&' : '?') + 'enablejsapi=1';
+  yt = f;
   document.body.append(f);
 };
 addEventListener('message', (e) => {
   if (e.origin !== 'https://www.youtube.com') return;
-  send('raw', String(e.data).slice(0, 300));
-  try { const d = JSON.parse(e.data); send('yt', d.event + (d.event === 'onError' ? ':' + d.info : '')); } catch { /* bukan JSON */ }
+  let d; try { d = JSON.parse(e.data); } catch { return; }
+  const tick = d.event === 'infoDelivery' && d.info && !('playerState' in d.info) && !('errorCode' in d.info) && ('currentTime' in d.info || 'muted' in d.info || 'availableQualityLevels' in d.info);
+  if (!tick && d.event !== 'apiInfoDelivery') send('raw', String(e.data).slice(0, 300));
+  try { if (d.event === 'onReady') { cmd('mute'); cmd('playVideo'); } send('yt', d.event + (d.event === 'onError' ? ':' + d.info : '')); } catch { /* bukan JSON */ }
 });
 addEventListener('hashchange', show);
+(async () => {
+  const v = (type, contentType) => ({ type: 'media-source', video: { contentType, width: 640, height: 360, bitrate: 1e6, framerate: 30 } });
+  const a = (contentType) => ({ type: 'media-source', audio: { contentType, channels: 2, bitrate: 128000, samplerate: 48000 } });
+  const tests = { vp9: v(0, 'video/webm; codecs="vp09.00.10.08"'), av1: v(0, 'video/mp4; codecs="av01.0.05M.08"'), avc: v(0, 'video/mp4; codecs="avc1.42E01E"'), opus: a('audio/webm; codecs="opus"'), aac: a('audio/mp4; codecs="mp4a.40.2"') };
+  const out = [];
+  for (const [k, c] of Object.entries(tests)) { try { const r = await navigator.mediaCapabilities.decodingInfo(c); out.push(k + '=' + r.supported); } catch (e) { out.push(k + '=err'); } }
+  let gl = 'none';
+  try { const g = document.createElement('canvas').getContext('webgl'); const x = g && g.getExtension('WEBGL_debug_renderer_info'); gl = g ? (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'webgl') : 'none'; } catch (e) { gl = 'err'; }
+  send('raw', 'caps ' + out.join(' ') + ' gl=' + gl);
+})();
 send('page');
 send('raw', 'ancestors=' + [...(location.ancestorOrigins || [])].join(' > ') + ' ua=' + navigator.userAgent);
 show();
