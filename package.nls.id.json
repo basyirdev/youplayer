@@ -22,6 +22,11 @@
   "cmd.importLibrary": "Impor Library",
   "cfg.maxResults": "Jumlah hasil per pencarian (1–25). Untuk YouTube, tiap pencarian memakai 100 unit kuota API harian berapa pun nilainya.",
   "cfg.safeSearch": "Tingkat SafeSearch YouTube untuk hasil pencarian.",
+  "cfg.useBrowser": "Putar video YouTube, Vimeo, Dailymotion dan Internet Archive di jendela tersembunyi Chrome / Edge / Brave yang terpasang, lalu gambarnya disalin ke player, bukan memakai player embed.",
+  "cfg.useBrowser.auto": "Hanya bila VS Code ini tidak bisa decode audio videonya (Opus/AAC). Disarankan.",
+  "cfg.useBrowser.always": "Selalu.",
+  "cfg.useBrowser.never": "Tidak pernah.",
+  "cfg.browserPath": "Path program browser berbasis Chromium. Kosongkan untuk mendeteksi Chrome, Edge, Brave, atau Chromium otomatis.",
   "cfg.mpvPath": "Path ke program `mpv` untuk **Putar di mpv**. Kosongkan untuk memakai `mpv` dari PATH.",
   "cfg.spotifyClientId": "Client ID app Spotify **milik Anda sendiri**, dipakai untuk menghubungkan akun (remote control dan pencarian katalog). Lihat [pengaturan Spotify](https://github.com/basyirdev/youplayer#spotify-setup)."
 }

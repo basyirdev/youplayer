@@ -22,6 +22,11 @@
   "cmd.importLibrary": "Import Library",
   "cfg.maxResults": "Number of results per search (1–25). For YouTube, each search costs 100 units of your daily API quota regardless of this value.",
   "cfg.safeSearch": "YouTube SafeSearch level for search results.",
+  "cfg.useBrowser": "Play YouTube, Vimeo, Dailymotion and Internet Archive videos in a hidden window of your installed Chrome / Edge / Brave, mirrored into the player, instead of the embedded player.",
+  "cfg.useBrowser.auto": "Only when this VS Code cannot decode the video's audio (Opus/AAC). Recommended.",
+  "cfg.useBrowser.always": "Always.",
+  "cfg.useBrowser.never": "Never.",
+  "cfg.browserPath": "Path to a Chromium-based browser executable. Leave empty to detect Chrome, Edge, Brave or Chromium automatically.",
   "cfg.mpvPath": "Path to the `mpv` executable used by **Play in mpv**. Leave empty to use `mpv` from your PATH.",
   "cfg.spotifyClientId": "Client ID of **your own** Spotify app, used to connect your account for remote control and catalog search. See [Spotify setup](https://github.com/basyirdev/youplayer#spotify-setup)."
 }

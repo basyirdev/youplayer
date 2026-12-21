@@ -9,6 +9,7 @@ Complete rewrite.
 - **Internet radio** search (radio-browser.info) and **podcasts** (search, subscribe, episodes, played markers).
 - **Local music**: play a whole folder as a queue, or use **Play in YouPlayer** from the Explorer context menu.
 - **SoundCloud** links.
+- **Plays YouTube, Vimeo, Dailymotion and Internet Archive videos even when your VS Code cannot decode their audio** (missing Opus/AAC). YouPlayer uses the Chrome, Edge or Brave you already have: the video plays in a hidden window and its picture is mirrored into the player, with clicks and keys forwarded. Nothing to install. Setting: `youplayer.playback.useBrowser`.
 - **Play in mpv**: when this VS Code cannot decode a video (missing Opus/AAC or HEVC), YouPlayer explains why and can play it in an external mpv window.
 - Unified **play / pause / next / previous** from the status bar and shortcuts (`Ctrl+Alt+P`). The queue now **moves on by itself** when a YouTube video or a media file ends.
 - **Shuffle**, **repeat all / one**, queue reordering, named **playlists**, and **Continue watching** for anything over 10 minutes.

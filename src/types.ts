@@ -55,7 +55,17 @@ export interface SpotifyState {
   devices: { id: string; name: string; active: boolean }[];
 }
 
+/** Input dari canvas mirror (koordinat 0..1 relatif ke gambar) atau perintah pemutar. */
+export type MirrorEvent =
+  | { k: 'move' | 'down' | 'up'; x: number; y: number; b?: number }
+  | { k: 'wheel'; x: number; y: number; dx: number; dy: number }
+  | { k: 'key'; down: boolean; key: string; code: string }
+  | { k: 'toggle' | 'sync' }
+  | { k: 'seek'; d: number };
+
 export interface NowPlaying extends MediaItem {
+  /** Diputar di jendela browser tersembunyi, gambarnya disalin ke view (VS Code ini tak bisa decode audionya) */
+  mirror?: boolean;
   /** URL yang dimuat view ini (iframe atau media src) */
   play: string;
   native: boolean;
@@ -82,6 +92,8 @@ export interface ViewState {
 
 export type ToHost =
   | { type: 'ready' }
+  | { type: 'caps'; av: boolean }
+  | { type: 'mirror'; ev: MirrorEvent }
   | { type: 'play'; id: string }
   | { type: 'playUrl'; url: string }
   | { type: 'search'; source: Source; q: string }
@@ -101,4 +113,5 @@ export type ToHost =
 
 export type ToView =
   | { type: 'state'; state: ViewState }
+  | { type: 'frame'; data: string }
   | { type: 'cmd'; cmd: 'toggle' | 'seek'; v?: number };

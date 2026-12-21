@@ -73,6 +73,16 @@ Notes:
 - YouPlayer has no client secret. It uses the PKCE sign-in flow, and your tokens are kept in VS Code's Secret Storage.
 - Something must be playing, or recently have played, on one of your Spotify devices (desktop, phone, web player) for remote control to work.
 
+## Videos that need your browser (automatic)
+
+Some VS Code builds cannot decode Opus or AAC audio, which YouTube, Vimeo, Dailymotion and Internet Archive videos use. Without a fix you would see a black player. YouPlayer detects this and plays those videos through a **Chrome, Edge or Brave you already have installed**: the video plays in a hidden browser window (its own temporary profile, no access to your browsing data), the picture is mirrored into the player, and your clicks and keys are forwarded to it. The sound comes out of the browser.
+
+- Nothing to install, and nothing happens when your VS Code can decode the audio itself.
+- The browser appears in your taskbar while a video plays and closes when you stop, play something else, or close VS Code. Closing its window stops playback.
+- The mirrored picture is a stream of images, so it is a little less sharp and smooth than the embedded player.
+- Settings: `youplayer.playback.useBrowser` (`auto` / `always` / `never`) and `youplayer.playback.browserPath`.
+- Tested on Windows with Chrome. macOS and Linux are untested.
+
 ## External player (mpv)
 
 Some VS Code builds cannot decode the audio YouTube, Vimeo and Dailymotion use (Opus/AAC). The player then shows a notice instead of a black box. Click **Play in mpv** (or **▷** under the title) to play the same item in a separate [mpv](https://mpv.io/) window, which has every codec.

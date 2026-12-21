@@ -122,6 +122,15 @@ export const PLAYER_ORIGIN = 'https://basyirdev.github.io';
 export const PLAYER_PAGE = PLAYER_ORIGIN + '/youplayer/player.html?v=6';
 const YT_EMBED = 'https://www.youtube.com/embed/';
 
+/** URL embed untuk halaman top-level di browser sungguhan (tanpa pembungkus GitHub Pages): autoplay + posisi mulai. */
+export function mirrorUrl(embed: string, start = 0): string {
+  if (!embed.startsWith(YT_EMBED)) return playerUrl(embed, start);
+  const u = new URL(embed);
+  u.searchParams.set('autoplay', '1'); u.searchParams.set('rel', '0');
+  if (Math.floor(start) > 0) u.searchParams.set('start', String(Math.floor(start)));
+  return u.href;
+}
+
 /** URL iframe final untuk embed, dengan autoplay + posisi mulai (detik). */
 export function playerUrl(embed: string, start = 0): string {
   const s = Math.floor(start);

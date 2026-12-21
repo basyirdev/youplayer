@@ -1,14 +1,15 @@
 import * as vscode from 'vscode';
 import * as L from './library.ts';
 import { spawn } from 'node:child_process';
-import { enrich, fileItem, isNative, kindOf, mpvArgs, parse, playerUrl } from './media.ts';
+import { Mirror, findBrowser } from './mirror.ts';
+import { enrich, fileItem, isNative, kindOf, mirrorUrl, mpvArgs, parse, playerUrl } from './media.ts';
 import { toVtt } from './subtitles.ts';
 import { searchYouTube } from './sources/youtube.ts';
 import { searchArchive } from './sources/archive.ts';
 import { searchRadio } from './sources/radio.ts';
 import { fetchFeed, searchPodcasts } from './sources/podcast.ts';
 import * as S from './sources/spotify.ts';
-import type { Lib, MediaItem, NowPlaying, Source, SpotifyState, ToHost, ToView, ViewState } from './types.ts';
+import type { Kind, Lib, MediaItem, NowPlaying, Source, SpotifyState, ToHost, ToView, ViewState } from './types.ts';
 
 const t = vscode.l10n.t;
 const YT_HELP = 'https://github.com/basyirdev/youplayer#youtube-search-setup';
@@ -23,6 +24,10 @@ let panel: vscode.WebviewPanel | undefined, side: vscode.WebviewView | undefined
 let lib: Lib;
 let now: MediaItem | null = null, seq = 0, startAt = 0, vtt: string | undefined;
 let pos = { t: 0, d: 0, playing: false };
+// Pemutaran lewat browser tersembunyi bila VS Code ini tak bisa decode audio Opus/AAC (lihat mirror.ts)
+const MIRROR_KINDS: Kind[] = ['youtube', 'vimeo', 'dailymotion', 'archive'];
+let canDecode: boolean | undefined; // dilaporkan webview
+let mirror: Mirror | undefined, mirrorOn = false, mirrorEnded = false, lastFrame = '';
 let source: Source = 'youtube', results: MediaItem[] = [], searchMsg = '', searchId = 0;
 let episodes: ViewState['episodes'] = null;
 let sleepAt = 0, sleepTimer: NodeJS.Timeout | undefined, saveTimer: NodeJS.Timeout | undefined;
@@ -86,6 +91,7 @@ export function activate(c: vscode.ExtensionContext) {
 
 export function deactivate() {
   clearTimeout(sleepTimer);
+  closeMirror();
   if (saveTimer) return save();
 }
 
@@ -145,7 +151,7 @@ function viewState(w: vscode.Webview, player: boolean, inEditor: boolean): ViewS
     const native = isNative(now.kind);
     const play = !native ? playerUrl(now.embed!, startAt)
       : now.src!.startsWith('file:') ? w.asWebviewUri(vscode.Uri.parse(now.src!)).toString() : now.src!;
-    n = { ...now, play, native, start: startAt, ...(vtt && { vtt }) };
+    n = { ...now, play, native, start: startAt, ...(vtt && { vtt }), ...(mirrorOn && { mirror: true }) };
   }
   return {
     now: n, seq, player, inEditor, playing: pos.playing, source, results, searchMsg, searchId,
@@ -192,10 +198,15 @@ async function play(item: MediaItem, start?: number) {
   now = item; seq++;
   startAt = start ?? L.resumeAt(lib, item.id);
   pos = { t: startAt, d: 0, playing: true };
+  mirrorEnded = false;
+  const browser = MIRROR_KINDS.includes(item.kind) ? mirrorBrowser() : undefined;
+  if (!browser) closeMirror();
+  mirrorOn = !!browser;
   L.addHistory(lib, item);
   save();
   if (!panel && !side?.visible) await focusView();
   push();
+  if (browser) startMirror(item, browser);
   // judul menyusul belakangan supaya pemutaran tidak menunggu jaringan
   const e = await enrich(item);
   if (e.title !== item.title || e.thumb !== item.thumb || e.by !== item.by) {
@@ -204,7 +215,39 @@ async function play(item: MediaItem, start?: number) {
   }
 }
 
+/** Browser Chromium untuk pemutaran tersembunyi, atau undefined bila tak perlu / tak ada. */
+function mirrorBrowser() {
+  const cfg = vscode.workspace.getConfiguration('youplayer');
+  const mode = cfg.get<string>('playback.useBrowser', 'auto');
+  if (mode === 'never' || (mode === 'auto' && canDecode !== false)) return undefined;
+  return findBrowser(cfg.get<string>('playback.browserPath', ''));
+}
+
+async function startMirror(item: MediaItem, browser: string) {
+  mirror ??= new Mirror({
+    frame: (d) => { lastFrame = d; hostView()?.postMessage({ type: 'frame', data: d } satisfies ToView); },
+    state: (s) => {
+      onStatus(s.t, s.d, s.playing);
+      if (s.ended && !mirrorEnded) { mirrorEnded = true; onEnded(); }
+    },
+    exit: () => { // jendela ditutup pengguna / browser mati
+      if (!mirrorOn) return;
+      mirrorOn = false; pos.playing = false; push();
+      vscode.window.showWarningMessage(t('The browser window used for playback was closed.'));
+    },
+  }, { mute: process.env.YOUPLAYER_MUTE === '1' }); // knob dev: uji otomatis tanpa suara
+  try { await mirror.open(browser, mirrorUrl(item.embed!, startAt)); }
+  catch (e) {
+    if (now?.id !== item.id) return;
+    mirrorOn = false; push();
+    vscode.window.showErrorMessage(t('Could not start the browser for playback: {0}', errMsg(e)));
+  }
+}
+
+function closeMirror() { mirrorOn = false; lastFrame = ''; mirror?.close(); }
+
 function stop() {
+  closeMirror();
   now = null; seq++; pos = { t: 0, d: 0, playing: false };
   push();
 }
@@ -248,7 +291,15 @@ function onEnded() {
   else { save(); push(); }
 }
 
+function onStatus(t: number, d: number, playing: boolean) {
+  const changed = playing !== pos.playing;
+  pos = { t, d, playing };
+  if (now && Number.isFinite(d) && d >= L.RESUME_MIN && L.setResume(lib, now, t, d)) saveSoon();
+  if (changed) push();
+}
+
 function togglePlay() {
+  if (now && mirrorOn) return mirror?.input({ k: 'toggle' });
   if (now) return cmd({ type: 'cmd', cmd: 'toggle' });
   if (sp.connected) return spotifyAction('toggle');
   focusView();
@@ -534,13 +585,9 @@ function onMessage(m: ToHost) {
     case 'repeat': return change(() => L.cycleRepeat(lib));
     case 'stop': return stop();
     case 'ended': return onEnded();
-    case 'status': {
-      const changed = m.playing !== pos.playing;
-      pos = { t: m.t, d: m.d, playing: m.playing };
-      if (now && Number.isFinite(m.d) && m.d >= L.RESUME_MIN && L.setResume(lib, now, m.t, m.d)) saveSoon();
-      if (changed) push();
-      return;
-    }
+    case 'status': return onStatus(m.t, m.d, m.playing);
+    case 'caps': canDecode = m.av; return;
+    case 'mirror': if (mirrorOn) mirror?.input(m.ev); return;
     case 'mediaError': return mediaError(m.msg);
     case 'sleep': return setSleep(m.min);
     case 'clearHistory': return change(() => (lib.history = []));

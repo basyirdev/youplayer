@@ -83,6 +83,15 @@
           "type": "string", "default": "moderate", "enum": ["none", "moderate", "strict"],
           "description": "%cfg.safeSearch%"
         },
+        "youplayer.playback.useBrowser": {
+          "type": "string", "default": "auto", "enum": ["auto", "always", "never"],
+          "enumDescriptions": ["%cfg.useBrowser.auto%", "%cfg.useBrowser.always%", "%cfg.useBrowser.never%"],
+          "description": "%cfg.useBrowser%"
+        },
+        "youplayer.playback.browserPath": {
+          "type": "string", "default": "",
+          "description": "%cfg.browserPath%"
+        },
         "youplayer.external.mpvPath": {
           "type": "string", "default": "",
           "markdownDescription": "%cfg.mpvPath%"

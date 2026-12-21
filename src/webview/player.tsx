@@ -12,12 +12,62 @@ export const control: { toggle?: () => void; seek?: (d: number) => void } = {};
 // Situs video ini mengirim audio Opus atau AAC. Sebagian build VS Code tidak punya decoder keduanya:
 // player embed lalu hanya hitam tanpa pesan. Deteksi lebih dulu dan beri jalan keluar.
 const AV_EMBEDS = ['youtube', 'vimeo', 'dailymotion', 'archive'];
-const hasVideoAudio = () => typeof MediaSource !== 'undefined' &&
+export const hasVideoAudio = () => typeof MediaSource !== 'undefined' &&
   ['audio/webm; codecs="opus"', 'audio/mp4; codecs="mp4a.40.2"'].some((c) => MediaSource.isTypeSupported(c));
 
+/** Frame dari browser tersembunyi (host mengirim JPEG base64). */
+export const frameBus: { on?: (b64: string) => void } = {};
+
 export function Player({ now, seq }: { now: NowPlaying; seq: number }) {
+  if (now.mirror) return <MirrorView key={seq} />;
   if (!now.native && AV_EMBEDS.includes(now.kind) && !hasVideoAudio()) return <NoCodec key={seq} />;
   return now.native ? <Native key={seq} now={now} /> : <Embed key={seq} now={now} />;
+}
+
+function MirrorView() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const c = ref.current!, g = c.getContext('2d')!;
+    let busy = false;
+    frameBus.on = (data) => {
+      if (busy) return; // frame yang lebih baru menggantikan; jangan menumpuk
+      busy = true;
+      const im = new Image();
+      im.onload = () => { if (c.width !== im.width) { c.width = im.width; c.height = im.height; } g.drawImage(im, 0, 0); busy = false; };
+      im.onerror = () => { busy = false; };
+      im.src = 'data:image/jpeg;base64,' + data;
+    };
+    control.toggle = () => send({ type: 'mirror', ev: { k: 'toggle' } });
+    control.seek = (d) => send({ type: 'mirror', ev: { k: 'seek', d } });
+    send({ type: 'mirror', ev: { k: 'sync' } }); // gambar pertama untuk view yang baru dipasang
+    const wheel = (e: WheelEvent) => { e.preventDefault(); const p = pt(e); send({ type: 'mirror', ev: { k: 'wheel', ...p, dx: e.deltaX, dy: e.deltaY } }); };
+    c.addEventListener('wheel', wheel, { passive: false });
+    return () => { frameBus.on = undefined; control.toggle = control.seek = undefined; c.removeEventListener('wheel', wheel); };
+  }, []);
+
+  const pt = (e: { clientX: number; clientY: number }) => {
+    const r = ref.current!.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  };
+  let lastMove = 0;
+  const key = (down: boolean) => (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // biarkan shortcut VS Code
+    e.preventDefault();
+    send({ type: 'mirror', ev: { k: 'key', down, key: e.key, code: e.code } });
+  };
+
+  return (
+    <div class="player mirror">
+      <canvas ref={ref} width={1280} height={720} tabIndex={0} aria-label={t('Video')}
+        onPointerMove={(e) => { if (Date.now() - lastMove > 33) { lastMove = Date.now(); send({ type: 'mirror', ev: { k: 'move', ...pt(e) } }); } }}
+        onPointerDown={(e) => { e.currentTarget.focus(); send({ type: 'mirror', ev: { k: 'down', b: e.button, ...pt(e) } }); }}
+        onPointerUp={(e) => send({ type: 'mirror', ev: { k: 'up', b: e.button, ...pt(e) } })}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={key(true)} onKeyUp={key(false)} />
+      <small class="hint">{t('Playing through a hidden browser window; the sound comes from the browser.')}</small>
+    </div>
+  );
 }
 
 function NoCodec() {
@@ -29,6 +79,7 @@ function NoCodec() {
         <button type="button" onClick={() => send({ type: 'openMpv' })}>{t('Play in mpv')}</button>
         <button type="button" class="alt" onClick={() => send({ type: 'openExternal' })}>{t('Open in browser')}</button>
       </div>
+      <p><small>{t('Tip: install Chrome, Edge or Brave and YouPlayer will play it through a hidden window.')}</small></p>
       <p><small>{t('Local files, radio, podcasts and Spotify still work.')}</small></p>
     </div>
   );

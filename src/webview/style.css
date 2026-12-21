@@ -77,3 +77,6 @@ footer { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-
 
 .btns { display: flex; gap: 6px; flex-wrap: wrap; }
 button.alt { background: var(--vscode-button-secondaryBackground, #3a3d41); color: var(--vscode-button-secondaryForeground, #fff); }
+.player.mirror { background: #000; }
+.player.mirror canvas { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 60vh; background: #000; outline-offset: -2px; cursor: pointer; }
+.player.mirror .hint { display: block; padding: 2px 8px; background: var(--vscode-editor-background); }

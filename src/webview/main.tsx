@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { MediaItem, Source, ToView, ViewState } from '../types.ts';
-import { Player, control } from './player.tsx';
+import { Player, control, frameBus, hasVideoAudio } from './player.tsx';
 import { fmt, send, setTab, st, t, ui } from './vscode.ts';
 import './style.css';
 
@@ -15,9 +15,11 @@ const fromEmbed = (src: MessageEventSource | null) => {
 addEventListener('message', (e: MessageEvent<ToView>) => {
   if (fromEmbed(e.source)) return; // situs yang di-embed tidak boleh memalsukan state/perintah
   const m = e.data;
-  if (m?.type === 'state') st.value = m.state;
+  if (m?.type === 'frame') frameBus.on?.(m.data);
+  else if (m?.type === 'state') st.value = m.state;
   else if (m?.type === 'cmd') m.cmd === 'toggle' ? control.toggle?.() : control.seek?.(m.v || 0);
 });
+send({ type: 'caps', av: hasVideoAudio() });
 send({ type: 'ready' });
 
 const SOURCES: [Source, string][] = [['youtube', 'YouTube'], ['spotify', 'Spotify'], ['archive', 'Movies'], ['radio', 'Radio'], ['podcast', 'Podcasts']];
@@ -63,7 +65,7 @@ function Search({ s }: { s: ViewState }) {
 function Now({ s }: { s: ViewState }) {
   const n = s.now;
   const fav = !!n && s.lib.favorites.some((x) => x.id === n.id);
-  const canToggle = !!n && (n.native || n.kind === 'youtube');
+  const canToggle = !!n && (n.native || n.mirror || n.kind === 'youtube');
   const rep = s.lib.repeat;
   return (
     <div class="now">
@@ -82,8 +84,8 @@ function Now({ s }: { s: ViewState }) {
         <Btn label={rep === 'one' ? '↻¹' : '↻'} title={rep === 'off' ? 'Repeat: off' : rep === 'all' ? 'Repeat: all' : 'Repeat: one'} on={() => send({ type: 'repeat' })} cls={rep !== 'off' ? 'on' : ''} />
         <span class="sp" />
         {n && <>
-          {n.native && <Btn label="−10" title="Back 10 seconds" on={() => control.seek?.(-10)} disabled={!s.player} />}
-          {n.native && <Btn label="+30" title="Forward 30 seconds" on={() => control.seek?.(30)} disabled={!s.player} />}
+          {(n.native || n.mirror) && <Btn label="−10" title="Back 10 seconds" on={() => control.seek?.(-10)} disabled={!s.player} />}
+          {(n.native || n.mirror) && <Btn label="+30" title="Forward 30 seconds" on={() => control.seek?.(30)} disabled={!s.player} />}
           {n.kind === 'video' && <Btn label="CC" title="Load subtitles…" on={() => send({ type: 'loadSubs' })} cls={n.vtt ? 'on' : ''} />}
           <Btn label={fav ? '★' : '☆'} title="Favorite" on={() => send({ type: 'fav', id: n.id })} cls={fav ? 'on' : ''} />
           <Btn label="⊕" title="Add to playlist…" on={() => send({ type: 'addToPlaylist', id: n.id })} />
