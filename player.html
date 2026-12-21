@@ -2,7 +2,7 @@
 <!-- YouPlayer: membungkus embed YouTube supaya YouTube menerima header Referer (webview VS Code tidak mengirimnya -> Error 153).
      ID video ada di #fragment, jadi tidak pernah dikirim ke server. Ubah skripnya = hitung ulang hash di CSP (test.js memeriksanya). -->
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; style-src 'unsafe-inline'; script-src 'sha256-tIBmFu1CKhfFBRonkSl0X3dyl2OsvyOGU1IjoA0aIwg='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; style-src 'unsafe-inline'; script-src 'sha256-GGU1S2upOeabyP0u/1R0dBtjUhYAsczObny1hdl0LNs='">
 <title>YouPlayer</title>
 <style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden;background:#000}</style>
 <body><script>
@@ -26,9 +26,11 @@ const show = () => {
 };
 addEventListener('message', (e) => {
   if (e.origin !== 'https://www.youtube.com') return;
+  send('raw', String(e.data).slice(0, 300));
   try { const d = JSON.parse(e.data); send('yt', d.event + (d.event === 'onError' ? ':' + d.info : '')); } catch { /* bukan JSON */ }
 });
 addEventListener('hashchange', show);
 send('page');
+send('raw', 'ancestors=' + [...(location.ancestorOrigins || [])].join(' > ') + ' ua=' + navigator.userAgent);
 show();
 </script>
