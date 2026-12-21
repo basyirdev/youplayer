@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+### Added
+- **Open in browser** button: opens the current video in your default browser. Some VS Code builds ship without the audio/video decoders YouTube needs (VP9, AV1, Opus, AAC), so the embedded player starts but stays black; the browser always works.
+
 ## 0.2.2
 ### Fixed
 - YouTube videos failed to play with "Error 153 – Video player configuration error" because VS Code webviews send no referrer. YouTube embeds now load through a tiny static page on GitHub Pages (`basyirdev.github.io/youplayer`); the video ID travels in the URL fragment and is never sent to a server.

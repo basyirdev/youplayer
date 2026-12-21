@@ -201,6 +201,7 @@ const handlers = {
   play: (m) => play(m.url),
   search: (m) => search(m.q),
   openEditor: openInEditor,
+  openExternal: () => now && vscode.env.openExternal(vscode.Uri.parse(now.url)),
   fav: (m) => change(() => { const it = find(m.id); it && L.toggleFav(lib, it, pro()); }),
   queueAdd: (m) => change(() => { const it = find(m.id); it && L.enqueue(lib, it, pro()); }),
   queueRemove: (m) => change(() => L.dequeue(lib, m.i)),

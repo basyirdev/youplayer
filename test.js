@@ -22,7 +22,7 @@ const lic = require('./licensing');
   assert.equal(e('https://youtu.be/a/b'), 'https://youtu.be/a/b'); // id tak valid -> tidak dirakit ke embed YouTube
 
   // --- player: embed YouTube dibungkus halaman statis, lainnya tidak
-  const P = 'https://basyirdev.github.io/youplayer/player.html#';
+  const P = 'https://basyirdev.github.io/youplayer/player.html?v=5#';
   assert.equal(media.playerUrl(e('https://youtu.be/abc')), P + 'abc');
   assert.equal(media.playerUrl(e('https://www.youtube.com/watch?v=abc&list=PL1')), P + 'abc?list=PL1');
   assert.equal(media.playerUrl(e('https://www.youtube.com/playlist?list=PLx')), P + 'videoseries?list=PLx');
@@ -30,7 +30,7 @@ const lic = require('./licensing');
   // hash CSP halaman harus cocok dengan <script>-nya, dan regex-nya hanya menerima bentuk embed yang kita hasilkan
   const page = fs.readFileSync(path.join(__dirname, 'docs', 'player.html'), 'utf8');
   const js = page.match(/<script>([\s\S]*?)<\/script>/)[1];
-  assert.ok(page.includes("'sha256-" + crypto.createHash('sha256').update(js).digest('base64') + "'"), 'hash CSP docs/player.html usang');
+  assert.ok(page.includes("'sha256-" + crypto.createHash('sha256').update(js.replace(/\r\n/g, '\n')).digest('base64') + "'"), 'hash CSP docs/player.html usang');
   const re = new RegExp(js.match(/exec\(location\.hash\)/) && js.match(/= (\/\^#.*?\$\/)\.exec/)[1].slice(1, -1));
   for (const ok of ['#abc', '#a-b_C1?list=PL_x-1', '#videoseries?list=PLx']) assert.ok(re.test(ok), ok);
   for (const bad of ['#', '#a/b', '#abc?list=', '#abc?list=x&y', '#abc"onload="x', '#../watch', '#abc?autoplay=1']) assert.ok(!re.test(bad), bad);

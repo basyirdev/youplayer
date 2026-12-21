@@ -12,6 +12,7 @@ $('f').onsubmit = (e) => {
   else send('search', { q: v });
 };
 $('edit').onclick = () => send('openEditor');
+$('ext').onclick = () => send('openExternal');
 $('sleep').onchange = (e) => { if (e.target.value !== '') send('sleep', { min: e.target.value }); e.target.value = ''; };
 window.addEventListener('message', (e) => { if (e.data.type === 'state') { st = e.data.state; render(); } });
 send('ready');
@@ -32,6 +33,7 @@ function render() {
   } else if (want !== cur) { $('p').src = want; cur = want; }
   $('p').style.display = want ? '' : 'none';
   $('edit').style.display = st.player && !st.inEditor ? '' : 'none';
+  $('ext').style.display = st.now ? '' : 'none';
 
   $('now').textContent = st.now
     ? (st.player ? '▶ ' : '▶ (diputar di editor) ') + st.now.title
