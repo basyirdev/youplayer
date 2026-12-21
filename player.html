@@ -2,7 +2,7 @@
 <!-- YouPlayer: membungkus embed YouTube supaya YouTube menerima header Referer (webview VS Code tidak mengirimnya -> Error 153).
      ID video ada di #fragment, jadi tidak pernah dikirim ke server. Ubah skripnya = hitung ulang hash di CSP (test.js memeriksanya). -->
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://www.youtube.com; style-src 'unsafe-inline'; script-src 'sha256-wMlFPbewAQTylnpjuEY73Mx/TKK0xJDtSraKfjfJmjc='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://www.youtube.com; style-src 'unsafe-inline'; script-src 'sha256-zrQRJsn6WcMKGiQtj5XA94ZPL0kBCk91KHHAC6fLOv4='">
 <title>YouPlayer</title>
 <style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden;background:#000}</style>
 <body><script>
@@ -14,9 +14,11 @@ const show = () => {
   f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.onload = () => parent.postMessage({ yp: 'frame' }, '*');
   f.src = 'https://www.youtube.com/embed/' + h[1];
   document.body.append(f);
 };
 addEventListener('hashchange', show);
+parent.postMessage({ yp: 'page' }, '*');
 show();
 </script>
