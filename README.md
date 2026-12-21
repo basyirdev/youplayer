@@ -97,6 +97,7 @@ You can change any of them in **Keyboard Shortcuts** (`Ctrl+K Ctrl+S`) by search
 YouPlayer has **no telemetry** and no account. Here is everything that leaves your machine:
 
 - **Embedded players** (YouTube, Spotify, Vimeo) load inside the view and are subject to those services' own terms and privacy policies, including their cookies.
+- **YouTube playback** goes through a small static page on GitHub Pages (`basyirdev.github.io/youplayer`, source in [`docs/player.html`](docs/player.html)) because YouTube refuses embeds that send no referrer. The video ID is in the URL fragment (`#…`), which browsers never send to the server; GitHub may still log that the page was requested.
 - **Titles** of pasted links are fetched from the services' public oEmbed endpoints.
 - **Searches** send your query and your API key to Google's YouTube Data API.
 

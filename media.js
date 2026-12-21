@@ -47,4 +47,10 @@ async function title(item) {
   } catch { return item.title; }
 }
 
-module.exports = { parse, title };
+// Embed YouTube langsung gagal di webview (Error 153: tak ada Referer, dan server localhost diblokir Chromium).
+// Jadi dibungkus halaman statis https (docs/player.html di GitHub Pages); ID video dikirim lewat #fragment.
+const PLAYER_PAGE = 'https://basyirdev.github.io/youplayer/player.html';
+const YT_EMBED = 'https://www.youtube.com/embed/';
+const playerUrl = (embed) => (embed.startsWith(YT_EMBED) ? PLAYER_PAGE + '#' + embed.slice(YT_EMBED.length) : embed);
+
+module.exports = { parse, title, playerUrl };

@@ -1,5 +1,8 @@
 // node test.js  (tanpa framework; gagal = throw)
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const media = require('./media');
 const L = require('./library');
 const lic = require('./licensing');
@@ -18,17 +21,19 @@ const lic = require('./licensing');
   assert.throws(() => media.parse('javascript:alert(1)'));
   assert.equal(e('https://youtu.be/a/b'), 'https://youtu.be/a/b'); // id tak valid -> tidak dirakit ke embed YouTube
 
-  // --- player lokal: hanya membungkus embed YouTube
-  const server = await require('./player').start();
-  const get = (u) => fetch('http://127.0.0.1:' + server.address().port + '/?u=' + encodeURIComponent(u));
-  const ok = await get('https://www.youtube.com/embed/abc?list=PL1&x="><script>');
-  const html = await ok.text();
-  assert.equal(ok.status, 200);
-  assert.match(html, /<iframe src="https:\/\/www\.youtube\.com\/embed\/abc\?list=PL1&amp;x=%22%3E%3Cscript%3E"/);
-  for (const bad of ['https://evil.test/', 'https://www.youtube.com/embed/../watch', 'javascript:alert(1)', ''])
-    assert.equal((await get(bad)).status, 404);
-  server.closeAllConnections();
-  server.close();
+  // --- player: embed YouTube dibungkus halaman statis, lainnya tidak
+  const P = 'https://basyirdev.github.io/youplayer/player.html#';
+  assert.equal(media.playerUrl(e('https://youtu.be/abc')), P + 'abc');
+  assert.equal(media.playerUrl(e('https://www.youtube.com/watch?v=abc&list=PL1')), P + 'abc?list=PL1');
+  assert.equal(media.playerUrl(e('https://www.youtube.com/playlist?list=PLx')), P + 'videoseries?list=PLx');
+  assert.equal(media.playerUrl(e('https://vimeo.com/76979871')), 'https://player.vimeo.com/video/76979871');
+  // hash CSP halaman harus cocok dengan <script>-nya, dan regex-nya hanya menerima bentuk embed yang kita hasilkan
+  const page = fs.readFileSync(path.join(__dirname, 'docs', 'player.html'), 'utf8');
+  const js = page.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.ok(page.includes("'sha256-" + crypto.createHash('sha256').update(js).digest('base64') + "'"), 'hash CSP docs/player.html usang');
+  const re = new RegExp(js.match(/exec\(location\.hash\)/) && js.match(/= (\/\^#.*?\$\/)\.exec/)[1].slice(1, -1));
+  for (const ok of ['#abc', '#a-b_C1?list=PL_x-1', '#videoseries?list=PLx']) assert.ok(re.test(ok), ok);
+  for (const bad of ['#', '#a/b', '#abc?list=', '#abc?list=x&y', '#abc"onload="x', '#../watch', '#abc?autoplay=1']) assert.ok(!re.test(bad), bad);
 
   // --- thumbnail
   assert.equal(media.parse('https://youtu.be/abc').thumb, 'https://i.ytimg.com/vi/abc/mqdefault.jpg');

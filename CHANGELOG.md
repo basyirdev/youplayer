@@ -1,8 +1,11 @@
 # Changelog
 
-## 0.2.1
+## 0.2.2
 ### Fixed
-- YouTube videos failed to play with "Error 153 – Video player configuration error". The YouTube embed is now served from a small local page (127.0.0.1) so YouTube receives the referrer it requires.
+- YouTube videos failed to play with "Error 153 – Video player configuration error" because VS Code webviews send no referrer. YouTube embeds now load through a tiny static page on GitHub Pages (`basyirdev.github.io/youplayer`); the video ID travels in the URL fragment and is never sent to a server.
+
+## 0.2.1
+- Tried a local `127.0.0.1` page for the same problem; newer Chromium blocks webviews from loading local-network pages, so it was replaced in 0.2.2.
 
 ## 0.2.0
 ### Added

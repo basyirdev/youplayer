@@ -5,3 +5,5 @@ DEVELOPING.md
 images/**
 **/*.map
 *.vsix
+
+docs/**
