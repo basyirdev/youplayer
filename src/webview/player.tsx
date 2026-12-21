@@ -4,13 +4,31 @@ import { useEffect, useMemo, useRef } from 'preact/hooks';
 import Hls from 'hls.js/light';
 import { PLAYER_ORIGIN } from '../media.ts';
 import type { NowPlaying } from '../types.ts';
-import { send } from './vscode.ts';
+import { send, t } from './vscode.ts';
 
 /** Diisi player yang sedang aktif; dipakai tombol transport & perintah dari host. */
 export const control: { toggle?: () => void; seek?: (d: number) => void } = {};
 
+// Situs video ini mengirim audio Opus atau AAC. Sebagian build VS Code tidak punya decoder keduanya:
+// player embed lalu hanya hitam tanpa pesan. Deteksi lebih dulu dan beri jalan keluar.
+const AV_EMBEDS = ['youtube', 'vimeo', 'dailymotion', 'archive'];
+const hasVideoAudio = () => typeof MediaSource !== 'undefined' &&
+  ['audio/webm; codecs="opus"', 'audio/mp4; codecs="mp4a.40.2"'].some((c) => MediaSource.isTypeSupported(c));
+
 export function Player({ now, seq }: { now: NowPlaying; seq: number }) {
+  if (!now.native && AV_EMBEDS.includes(now.kind) && !hasVideoAudio()) return <NoCodec key={seq} />;
   return now.native ? <Native key={seq} now={now} /> : <Embed key={seq} now={now} />;
+}
+
+function NoCodec() {
+  useEffect(() => { send({ type: 'status', t: 0, d: 0, playing: false }); }, []);
+  return (
+    <div class="player nocodec" role="alert">
+      <p>{t('This VS Code build has no Opus/AAC audio decoder, which this video needs, so it cannot play here.')}</p>
+      <button type="button" onClick={() => send({ type: 'openExternal' })}>{t('Open in browser')}</button>
+      <p><small>{t('Local files, radio, podcasts and Spotify still work.')}</small></p>
+    </div>
+  );
 }
 
 function statusSender() {

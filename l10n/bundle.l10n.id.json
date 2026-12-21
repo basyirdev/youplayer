@@ -116,6 +116,8 @@
   "Subtitle file is too large.": "File subtitle terlalu besar.",
   "Subtitles": "Subtitle",
   "The API key is restricted by IP/referrer. Use \"API restrictions\" only.": "API key dibatasi IP/referrer sehingga ditolak. Pakai pembatasan \"API restrictions\" saja.",
+  "This VS Code build has no Opus/AAC audio decoder, which this video needs, so it cannot play here.": "Build VS Code ini tidak punya decoder audio Opus/AAC yang dibutuhkan video ini, jadi tidak bisa diputar di sini.",
+  "Local files, radio, podcasts and Spotify still work.": "File lokal, radio, podcast, dan Spotify tetap bisa.",
   "This file cannot be played inside VS Code (unsupported codec, e.g. HEVC/AC3/DTS).": "File ini tidak bisa diputar di VS Code (codec tidak didukung, mis. HEVC/AC3/DTS).",
   "This stream cannot be played inside VS Code ({0}).": "Stream ini tidak bisa diputar di VS Code ({0}).",
   "Too many requests. Try again in a moment.": "Terlalu banyak permintaan. Coba lagi sebentar.",

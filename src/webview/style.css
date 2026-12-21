@@ -30,6 +30,8 @@ button.link:hover { text-decoration: underline; }
 .player .embed.spotify { aspect-ratio: auto; height: 352px; background: transparent; }
 .player .embed.soundcloud { aspect-ratio: auto; height: 300px; }
 .player .audio { display: block; width: 100%; height: 54px; }
+.player.nocodec { background: var(--vscode-inputValidation-warningBackground, #352a05); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.player.nocodec p { margin: 0; }
 .player .art { display: block; margin: 0 auto; max-width: 100%; max-height: 220px; object-fit: contain; }
 
 .now { padding: 6px 8px 4px; border-bottom: 1px solid var(--vscode-panel-border, #444); }

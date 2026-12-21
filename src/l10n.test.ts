@@ -8,7 +8,7 @@ const bundle = JSON.parse(read('l10n/bundle.l10n.id.json'));
 
 test('string UI diterjemahkan', () => {
   const missing = new Set<string>();
-  const src = ['src/extension.ts', 'src/webview/main.tsx', 'src/sources/http.ts', 'src/sources/youtube.ts', 'src/sources/spotify.ts', 'src/sources/podcast.ts'].map(read).join('\n');
+  const src = ['src/extension.ts', 'src/webview/main.tsx', 'src/webview/player.tsx', 'src/sources/http.ts', 'src/sources/youtube.ts', 'src/sources/spotify.ts', 'src/sources/podcast.ts'].map(read).join('\n');
   const pats = [/\bt\('((?:[^'\\]|\\.)*)'/g, /\btitle(?:=|: )"([^"]+)"/g, /\btitle(?:=|: )'([^']+)'/g, /text="([^"]+)"/g, /SourceError\('[\w]+', '((?:[^'\\]|\\.)*)'\)/g];
   // teks tombol bersyarat di webview: title={x ? 'A' : 'B'}
   const view = read('src/webview/main.tsx');
