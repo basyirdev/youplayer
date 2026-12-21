@@ -1,0 +1,113 @@
+// Player di webview: <video> native (file lokal, URL langsung, HLS, radio, podcast) atau iframe embed.
+// YouTube lewat halaman pembungkus di GitHub Pages yang me-relay event IFrame API (docs/player.html).
+import { useEffect, useMemo, useRef } from 'preact/hooks';
+import Hls from 'hls.js/light';
+import { PLAYER_ORIGIN } from '../media.ts';
+import type { NowPlaying } from '../types.ts';
+import { send } from './vscode.ts';
+
+/** Diisi player yang sedang aktif; dipakai tombol transport & perintah dari host. */
+export const control: { toggle?: () => void; seek?: (d: number) => void } = {};
+
+export function Player({ now, seq }: { now: NowPlaying; seq: number }) {
+  return now.native ? <Native key={seq} now={now} /> : <Embed key={seq} now={now} />;
+}
+
+function statusSender() {
+  let last = 0;
+  return (t: number, d: number, playing: boolean, force = false) => {
+    if (!force && Date.now() - last < 1000) return;
+    last = Date.now();
+    send({ type: 'status', t, d: Number.isFinite(d) ? d : 0, playing });
+  };
+}
+
+function Native({ now }: { now: NowPlaying }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const isVideo = now.kind === 'video';
+
+  useEffect(() => {
+    const v = ref.current!;
+    const status = statusSender();
+    const report = (force = false) => status(v.currentTime, v.duration, !v.paused, force);
+    let hls: Hls | undefined;
+    if (now.hls && !v.canPlayType('application/vnd.apple.mpegurl') && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: false });
+      hls.on(Hls.Events.ERROR, (_e, d) => d.fatal && send({ type: 'mediaError', msg: d.details }));
+      hls.loadSource(now.play);
+      hls.attachMedia(v);
+    } else v.src = now.play;
+    v.onloadedmetadata = () => { if (now.start > 0 && now.start < v.duration) v.currentTime = now.start; };
+    v.ontimeupdate = () => report();
+    v.onplay = v.onpause = () => report(true);
+    v.onended = () => { report(true); send({ type: 'ended' }); };
+    v.onerror = () => send({ type: 'mediaError', msg: v.error?.message || 'code ' + v.error?.code });
+    v.play().catch(() => report(true));
+    control.toggle = () => (v.paused ? v.play().catch(() => {}) : v.pause());
+    control.seek = (d) => { v.currentTime = Math.max(0, v.currentTime + d); };
+
+    // tombol media keyboard / OS
+    const ms = navigator.mediaSession;
+    if (ms) {
+      ms.metadata = new MediaMetadata({ title: now.title, artist: now.by || '', artwork: now.thumb ? [{ src: now.thumb }] : [] });
+      ms.setActionHandler('play', () => v.play());
+      ms.setActionHandler('pause', () => v.pause());
+      ms.setActionHandler('nexttrack', () => send({ type: 'next' }));
+      ms.setActionHandler('previoustrack', () => send({ type: 'prev' }));
+    }
+    return () => {
+      hls?.destroy();
+      v.onpause = v.onerror = null;
+      v.removeAttribute('src'); v.load();
+      control.toggle = control.seek = undefined;
+    };
+  }, []);
+
+  const track = useMemo(() => (now.vtt ? URL.createObjectURL(new Blob([now.vtt], { type: 'text/vtt' })) : ''), [now.vtt]);
+  useEffect(() => () => { if (track) URL.revokeObjectURL(track); }, [track]);
+
+  return (
+    <div class="player">
+      {!isVideo && now.thumb && <img class="art" src={now.thumb} alt="" />}
+      <video ref={ref} class={isVideo ? 'video' : 'audio'} controls playsInline poster={isVideo ? now.thumb : undefined}>
+        {track && <track key={track} kind="subtitles" src={track} default label="Subtitles" />}
+      </video>
+    </div>
+  );
+}
+
+function Embed({ now }: { now: NowPlaying }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    if (now.kind !== 'youtube') { send({ type: 'status', t: 0, d: 0, playing: true }); return; }
+    const status = statusSender();
+    let t = 0, playing = true;
+    const post = (m: object) => ref.current?.contentWindow?.postMessage(m, PLAYER_ORIGIN);
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== PLAYER_ORIGIN || e.source !== ref.current?.contentWindow || !e.data?.yp) return;
+      const d = e.data;
+      if (d.ended) { send({ type: 'status', t: d.d || t, d: d.d || 0, playing: false }); send({ type: 'ended' }); return; }
+      if (d.error) { send({ type: 'mediaError', msg: 'YouTube error ' + d.error }); return; }
+      if (typeof d.t === 'number') {
+        const changed = d.playing !== playing;
+        t = d.t; playing = !!d.playing;
+        status(t, d.d, playing, changed);
+      }
+    };
+    addEventListener('message', onMsg);
+    control.toggle = () => post({ cmd: playing ? 'pause' : 'play' });
+    control.seek = (d) => post({ cmd: 'seek', v: Math.max(0, t + d) });
+    return () => { removeEventListener('message', onMsg); control.toggle = control.seek = undefined; };
+  }, []);
+
+  return (
+    <div class="player">
+      <iframe ref={ref} class={'embed ' + now.kind} src={now.play} title={now.title}
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write" allowFullScreen
+        // halaman web sembarang: tanpa navigasi top-frame / popup
+        sandbox={now.kind === 'web' ? 'allow-scripts allow-same-origin allow-presentation allow-forms' : undefined}
+        referrerpolicy="strict-origin-when-cross-origin" />
+    </div>
+  );
+}

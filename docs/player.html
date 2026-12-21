@@ -1,22 +1,44 @@
 <!DOCTYPE html>
-<!-- YouPlayer: membungkus embed YouTube supaya YouTube menerima header Referer (webview VS Code tidak mengirimnya -> Error 153).
-     ID video ada di #fragment, jadi tidak pernah dikirim ke server. Ubah skripnya = hitung ulang hash di CSP (test.js memeriksanya). -->
+<!-- YouPlayer: membungkus embed YouTube supaya YouTube menerima header Referer (webview VS Code tidak mengirimnya -> Error 153),
+     dan me-relay event IFrame API (waktu, selesai, error) ke webview + menerima perintah play/pause/seek dari webview.
+     ID video ada di #fragment, jadi tidak pernah dikirim ke server. Ubah skripnya = hitung ulang hash di CSP (src/player-page.test.ts memeriksanya). -->
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://www.youtube.com; style-src 'unsafe-inline'; script-src 'sha256-wMlFPbewAQTylnpjuEY73Mx/TKK0xJDtSraKfjfJmjc='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://www.youtube.com; img-src https://i.ytimg.com; style-src 'unsafe-inline'; script-src 'sha256-bLD6XasFVibsgHtv0oUnfvGcL3xubSd8eGLlU57eQRQ=' https://www.youtube.com">
 <title>YouPlayer</title>
-<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden;background:#000}</style>
+<style>html,body,iframe,div{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden;background:#000}</style>
 <body><script>
-const show = () => {
-  document.querySelector('iframe')?.remove();
-  const h = /^#([\w-]+(\?list=[\w-]+)?)$/.exec(location.hash);
-  if (!h) return;
-  const f = document.createElement('iframe');
-  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-  f.allowFullscreen = true;
-  f.referrerPolicy = 'strict-origin-when-cross-origin';
-  f.src = 'https://www.youtube.com/embed/' + h[1];
-  document.body.append(f);
-};
+// #ID | #ID?list=PL | #videoseries?list=PL, opsional &start=N (atau ?start=N tanpa list)
+const RE = /^#([\w-]+)(?:\?list=([\w-]+))?(?:[?&]start=(\d+))?$/;
+let p, timer;
+const out = (m) => parent.postMessage(Object.assign({ yp: 1 }, m), '*');
+const tick = () => p && p.getCurrentTime && out({ t: p.getCurrentTime() || 0, d: p.getDuration() || 0, playing: p.getPlayerState() === 1 });
+function show() {
+  clearInterval(timer);
+  if (p) { p.destroy(); p = null; }
+  const h = RE.exec(location.hash);
+  if (!h || !window.YT || !YT.Player) return;
+  const el = document.body.appendChild(document.createElement('div'));
+  const vars = { autoplay: 1, playsinline: 1, rel: 0, start: h[3] ? +h[3] : 0 };
+  if (h[2]) Object.assign(vars, { listType: 'playlist', list: h[2] });
+  p = new YT.Player(el, {
+    width: '100%', height: '100%', host: 'https://www.youtube.com',
+    videoId: h[1] === 'videoseries' ? undefined : h[1], playerVars: vars,
+    events: {
+      onStateChange: (e) => { tick(); if (e.data === 0) out({ ended: 1, d: p.getDuration() || 0 }); },
+      onError: (e) => out({ error: Number(e.data) || 1 }),
+    },
+  });
+  timer = setInterval(tick, 1000);
+}
+// perintah hanya dari jendela induk (webview YouPlayer)
+addEventListener('message', (e) => {
+  if (e.source !== parent || !p || !e.data) return;
+  const { cmd, v } = e.data;
+  if (cmd === 'play') p.playVideo();
+  else if (cmd === 'pause') p.pauseVideo();
+  else if (cmd === 'seek' && isFinite(v)) p.seekTo(Math.max(0, +v), true);
+});
 addEventListener('hashchange', show);
-show();
+window.onYouTubeIframeAPIReady = show;
 </script>
+<script src="https://www.youtube.com/iframe_api"></script>

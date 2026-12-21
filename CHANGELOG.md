@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.0
+Complete rewrite.
+
+### Added
+- **Movies**: local video files with automatic or manual `.srt` / `.vtt` subtitles, direct `.mp4` / `.webm` / `.m3u8` (HLS) links, free movies from the Internet Archive, and Vimeo / Dailymotion links.
+- **Spotify remote control**: connect your account (your own Client ID, PKCE sign-in) to control the Spotify app on any device, switch devices, see what's playing and search the full catalog. Pasted links still play in the embed.
+- **Internet radio** search (radio-browser.info) and **podcasts** (search, subscribe, episodes, played markers).
+- **Local music**: play a whole folder as a queue, or use **Play in YouPlayer** from the Explorer context menu.
+- **SoundCloud** links.
+- Unified **play / pause / next / previous** from the status bar and shortcuts (`Ctrl+Alt+P`). The queue now **moves on by itself** when a YouTube video or a media file ends.
+- **Shuffle**, **repeat all / one**, queue reordering, named **playlists**, and **Continue watching** for anything over 10 minutes.
+- Moving the player between the sidebar and the editor keeps your position.
+- Search sources: YouTube · Spotify · Movies · Radio · Podcasts.
+- **English and Indonesian** interface, following VS Code's display language.
+
+### Changed
+- Rewritten in TypeScript with a Preact interface; much faster to load.
+- The YouTube helper page now also passes play/pause and progress between YouPlayer and the YouTube player.
+- Your favorites, history and queue from 0.2.x are carried over automatically.
+
+### Removed
+- The unused Pro license code. Everything is free.
+
 ## 0.2.3
 ### Added
 - **Open in browser** button: opens the current video in your default browser. Some VS Code builds ship without the audio/video decoders YouTube needs (VP9, AV1, Opus, AAC), so the embedded player starts but stays black; the browser always works.

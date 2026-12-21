@@ -1,8 +1,8 @@
 {
   "name": "youplayer",
   "displayName": "YouPlayer",
-  "description": "Search and play YouTube, Spotify and Vimeo without leaving VS Code. Sidebar player with favorites, history, queue and sleep timer.",
-  "version": "0.2.3",
+  "description": "%ext.description%",
+  "version": "1.0.0",
   "publisher": "MuhammadBasyir",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "icon.png",
@@ -11,59 +11,95 @@
   "repository": { "type": "git", "url": "https://github.com/basyirdev/youplayer.git" },
   "galleryBanner": { "color": "#1e1b2e", "theme": "dark" },
   "categories": ["Other"],
-  "keywords": ["youtube", "spotify", "vimeo", "music", "video", "player", "media", "lofi", "radio", "podcast"],
+  "keywords": ["youtube", "spotify", "music", "video", "movie", "player", "media", "radio", "podcast", "lofi", "soundcloud", "vimeo"],
   "engines": { "vscode": "^1.85.0" },
-  "main": "./extension.js",
+  "extensionKind": ["ui"],
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "l10n": "./l10n",
   "activationEvents": ["onStartupFinished"],
-  "scripts": { "test": "node test.js" },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
   "contributes": {
     "viewsContainers": {
       "activitybar": [{ "id": "youplayer", "title": "YouPlayer", "icon": "media/activity.svg" }]
     },
     "views": {
-      "youplayer": [{ "type": "webview", "id": "youplayer.view", "name": "Player" }]
+      "youplayer": [{ "type": "webview", "id": "youplayer.view", "name": "%view.player%" }]
     },
     "commands": [
-      { "command": "youplayer.open", "title": "Open Player", "category": "YouPlayer", "icon": "$(play-circle)" },
-      { "command": "youplayer.openInEditor", "title": "Open Player in Editor", "category": "YouPlayer" },
-      { "command": "youplayer.search", "title": "Search YouTube...", "category": "YouPlayer" },
-      { "command": "youplayer.playUrl", "title": "Play URL...", "category": "YouPlayer" },
-      { "command": "youplayer.setApiKey", "title": "Set YouTube API Key", "category": "YouPlayer" },
-      { "command": "youplayer.next", "title": "Next in Queue", "category": "YouPlayer" },
-      { "command": "youplayer.prev", "title": "Previous in Queue", "category": "YouPlayer" },
-      { "command": "youplayer.sleep", "title": "Sleep Timer", "category": "YouPlayer" },
-      { "command": "youplayer.exportLibrary", "title": "Export Library", "category": "YouPlayer" },
-      { "command": "youplayer.importLibrary", "title": "Import Library", "category": "YouPlayer" },
-      { "command": "youplayer.upgrade", "title": "Upgrade to Pro", "category": "YouPlayer" },
-      { "command": "youplayer.activate", "title": "Enter License Key", "category": "YouPlayer" },
-      { "command": "youplayer.deactivate", "title": "Deactivate License", "category": "YouPlayer" }
+      { "command": "youplayer.open", "title": "%cmd.open%", "category": "YouPlayer", "icon": "$(play-circle)" },
+      { "command": "youplayer.openInEditor", "title": "%cmd.openInEditor%", "category": "YouPlayer" },
+      { "command": "youplayer.search", "title": "%cmd.search%", "category": "YouPlayer" },
+      { "command": "youplayer.playUrl", "title": "%cmd.playUrl%", "category": "YouPlayer" },
+      { "command": "youplayer.openFile", "title": "%cmd.openFile%", "category": "YouPlayer" },
+      { "command": "youplayer.openFolder", "title": "%cmd.openFolder%", "category": "YouPlayer" },
+      { "command": "youplayer.playResource", "title": "%cmd.playResource%", "category": "YouPlayer" },
+      { "command": "youplayer.togglePlay", "title": "%cmd.togglePlay%", "category": "YouPlayer" },
+      { "command": "youplayer.next", "title": "%cmd.next%", "category": "YouPlayer" },
+      { "command": "youplayer.prev", "title": "%cmd.prev%", "category": "YouPlayer" },
+      { "command": "youplayer.shuffle", "title": "%cmd.shuffle%", "category": "YouPlayer" },
+      { "command": "youplayer.repeat", "title": "%cmd.repeat%", "category": "YouPlayer" },
+      { "command": "youplayer.stop", "title": "%cmd.stop%", "category": "YouPlayer" },
+      { "command": "youplayer.sleep", "title": "%cmd.sleep%", "category": "YouPlayer" },
+      { "command": "youplayer.setApiKey", "title": "%cmd.setApiKey%", "category": "YouPlayer" },
+      { "command": "youplayer.spotifyConnect", "title": "%cmd.spotifyConnect%", "category": "YouPlayer" },
+      { "command": "youplayer.spotifyDisconnect", "title": "%cmd.spotifyDisconnect%", "category": "YouPlayer" },
+      { "command": "youplayer.exportLibrary", "title": "%cmd.exportLibrary%", "category": "YouPlayer" },
+      { "command": "youplayer.importLibrary", "title": "%cmd.importLibrary%", "category": "YouPlayer" }
     ],
     "keybindings": [
       { "command": "youplayer.open", "key": "ctrl+alt+y", "mac": "cmd+alt+y" },
       { "command": "youplayer.search", "key": "ctrl+alt+s", "mac": "cmd+alt+s" },
+      { "command": "youplayer.togglePlay", "key": "ctrl+alt+p", "mac": "cmd+alt+p" },
       { "command": "youplayer.next", "key": "ctrl+alt+.", "mac": "cmd+alt+." },
       { "command": "youplayer.prev", "key": "ctrl+alt+,", "mac": "cmd+alt+," }
     ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "youplayer.playResource",
+          "group": "navigation@99",
+          "when": "resourceExtname =~ /^\\.(mp4|m4v|webm|mkv|mov|ogv|mp3|m4a|aac|flac|ogg|oga|opus|wav)$/i"
+        }
+      ],
+      "commandPalette": [
+        { "command": "youplayer.playResource", "when": "false" }
+      ]
+    },
     "configuration": {
       "title": "YouPlayer",
       "properties": {
         "youplayer.search.maxResults": {
-          "type": "integer", "default": 10, "minimum": 1, "maximum": 25,
-          "description": "Number of YouTube results per search. Each search costs 100 units of your daily YouTube API quota regardless of this value."
+          "type": "integer", "default": 15, "minimum": 1, "maximum": 25,
+          "description": "%cfg.maxResults%"
         },
         "youplayer.search.safeSearch": {
           "type": "string", "default": "moderate", "enum": ["none", "moderate", "strict"],
-          "enumDescriptions": ["No filtering", "Filter some restricted content", "Filter restricted content as much as possible"],
-          "description": "YouTube SafeSearch level for search results."
+          "description": "%cfg.safeSearch%"
+        },
+        "youplayer.spotify.clientId": {
+          "type": "string", "default": "",
+          "markdownDescription": "%cfg.spotifyClientId%"
         }
       }
-    },
-    "menus": {
-      "commandPalette": [
-        { "command": "youplayer.upgrade", "when": "youplayer.paid" },
-        { "command": "youplayer.activate", "when": "youplayer.paid" },
-        { "command": "youplayer.deactivate", "when": "youplayer.paid" }
-      ]
     }
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.85.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.0.0",
+    "fast-xml-parser": "^5.0.0",
+    "hls.js": "^1.6.0",
+    "preact": "^10.26.0"
   }
 }
