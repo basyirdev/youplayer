@@ -2,10 +2,12 @@
 <!-- YouPlayer: membungkus embed YouTube supaya YouTube menerima header Referer (webview VS Code tidak mengirimnya -> Error 153).
      ID video ada di #fragment, jadi tidak pernah dikirim ke server. Ubah skripnya = hitung ulang hash di CSP (test.js memeriksanya). -->
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://www.youtube.com; style-src 'unsafe-inline'; script-src 'sha256-zrQRJsn6WcMKGiQtj5XA94ZPL0kBCk91KHHAC6fLOv4='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https:; style-src 'unsafe-inline'; script-src 'sha256-tIBmFu1CKhfFBRonkSl0X3dyl2OsvyOGU1IjoA0aIwg='">
 <title>YouPlayer</title>
 <style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden;background:#000}</style>
 <body><script>
+const send = (yp, v) => parent.postMessage({ yp, v }, '*');
+document.addEventListener('securitypolicyviolation', (e) => send('csp', e.violatedDirective + ' ' + e.blockedURI));
 const show = () => {
   document.querySelector('iframe')?.remove();
   const h = /^#([\w-]+(\?list=[\w-]+)?)$/.exec(location.hash);
@@ -14,11 +16,19 @@ const show = () => {
   f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
-  f.onload = () => parent.postMessage({ yp: 'frame' }, '*');
-  f.src = 'https://www.youtube.com/embed/' + h[1];
+  f.onload = () => {
+    send('frame');
+    // jabat tangan IFrame API: kalau skrip pemutar YouTube jalan, ia membalas dengan event
+    f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', 'https://www.youtube.com');
+  };
+  f.src = 'https://www.youtube.com/embed/' + h[1] + (h[1].includes('?') ? '&' : '?') + 'enablejsapi=1';
   document.body.append(f);
 };
+addEventListener('message', (e) => {
+  if (e.origin !== 'https://www.youtube.com') return;
+  try { const d = JSON.parse(e.data); send('yt', d.event + (d.event === 'onError' ? ':' + d.info : '')); } catch { /* bukan JSON */ }
+});
 addEventListener('hashchange', show);
-parent.postMessage({ yp: 'page' }, '*');
+send('page');
 show();
 </script>
