@@ -134,7 +134,7 @@ To change any shortcut, open **Keyboard Shortcuts** (`Ctrl+K Ctrl+S`) and search
 ## Known limitations
 
 - **Netflix, Disney+, Prime Video and other DRM services cannot work.** VS Code has no DRM (Widevine) support. For the same reason, Spotify cannot play full tracks *inside* VS Code; YouPlayer controls your Spotify app instead.
-- **Video codecs**: VS Code plays common formats such as H.264 and VP9 video with AAC, MP3, Opus or FLAC audio. Files using **HEVC (H.265), AC3 or DTS**, which are common in `.mkv`, won't play. YouPlayer then offers to [play them in mpv](#external-player-mpv) or open them in your system player. Some VS Code builds (such as VSCodium or Linux distribution packages) support fewer codecs.
+- **Video and audio codecs depend on your VS Code build.** H.264 video and MP3 audio normally play, but some builds (including some official Windows builds) cannot decode **AAC, Opus or HEVC (H.265)**. Local files that use them, which includes most `.mp4` and `.mkv` movies, may then play without sound or not at all, and YouPlayer cannot convert them. Use **Play in mpv** or your system player for those files. YouTube, Vimeo, Dailymotion and Internet Archive videos are not affected: they play through your browser (see above).
 - **Only `https://` streams** play. Plain `http://` radio stations and podcast files are tried over https, and fail if the server doesn't support it.
 - **Twitch** blocks being embedded in VS Code.
 - Some YouTube videos **disallow embedding**. YouPlayer then offers to open them in your browser.
